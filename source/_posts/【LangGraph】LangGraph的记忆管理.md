@@ -234,7 +234,7 @@ with PostgresSaver.from_conn_string(DB_URL) as checkpointer, PostgresStore.from_
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_4_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_4_0.png)
     
 
 
@@ -386,7 +386,7 @@ display(graph)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_7_4.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_7_4.png)
     
 
 

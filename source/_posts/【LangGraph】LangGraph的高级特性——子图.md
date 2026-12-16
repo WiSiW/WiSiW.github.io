@@ -115,7 +115,7 @@ rprint(list(parent_graph.get_subgraphs()))
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_1_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_1_0.png)
     
 
 
@@ -233,7 +233,7 @@ print(cleaned_text)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_4_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_4_0.png)
     
 
 
@@ -336,7 +336,7 @@ print(cleaned_text)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_7_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_7_0.png)
     
 
 
@@ -915,7 +915,7 @@ print(cleaned_text)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_22_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_22_0.png)
     
 
 
@@ -1095,7 +1095,7 @@ rprint(second_invoke)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_25_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_25_0.png)
     
 
 
@@ -1392,7 +1392,7 @@ display(
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_30_1.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_30_1.png)
     
 
 
@@ -1569,7 +1569,7 @@ rprint(second_response)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_33_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_33_0.png)
     
 
 
@@ -1861,7 +1861,7 @@ rprint(second_response)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_36_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_36_0.png)
     
 
 
@@ -2062,7 +2062,7 @@ rprint(second_response)
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_39_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_39_0.png)
     
 
 
@@ -2099,7 +2099,7 @@ subgraph = builder.compile(checkpointer=True)   # Per-thread：有状态（对�
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_41_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_41_0.png)
     
 
 
@@ -2251,7 +2251,7 @@ for chunk in parent_graph.stream(
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_45_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_45_0.png)
     
 
 
@@ -2394,7 +2394,7 @@ for chunk in parent_graph.stream(
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_48_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_48_0.png)
     
 
 
@@ -2478,7 +2478,7 @@ print(f"\n最终结果: {result}")
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_51_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_51_0.png)
     
 
 
@@ -2578,7 +2578,7 @@ print(f"\n最终结果: {result}")
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_53_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE_53_0.png)
     
 
 

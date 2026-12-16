@@ -486,7 +486,7 @@ display(Image(agent.get_graph().draw_mermaid_png()))
 
 
     
-![png](%E3%80%90Langchain%E3%80%91Langchian%E4%B8%ADAgent%E7%9A%84%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8_files/%E3%80%90Langchain%E3%80%91Langchian%E4%B8%ADAgent%E7%9A%84%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8_12_0.png)
+![png](/images/%E3%80%90Langchain%E3%80%91Langchian%E4%B8%ADAgent%E7%9A%84%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8_files/%E3%80%90Langchain%E3%80%91Langchian%E4%B8%ADAgent%E7%9A%84%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8_12_0.png)
     
 
 

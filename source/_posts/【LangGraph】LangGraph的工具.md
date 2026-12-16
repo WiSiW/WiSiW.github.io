@@ -120,7 +120,7 @@ for msg in res['messages']:
 
 
     
-![png](%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_1_0.png)
+![png](/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_1_0.png)
     
 
 
