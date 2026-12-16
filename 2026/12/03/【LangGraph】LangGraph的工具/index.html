@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>【LangGraph】LangGraph的工具调用 | 韦绍炜的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  
+    <meta name="keywords" content="wsw's Blog" />
+  
+  <meta name="description" content="【LangGraph】LangGraph的工具调用1.1 工具节点的工具是 Agent 扩展外部能力的重要组件之一。本节以最基础的 ReAct 式工具调用循环为例，分别介绍手动实现工具节点和使用预构建 ToolNode 两种方式。 手动实现有助于理解工具调用的基本流程：模型生成工具调用请求，工具节点根据名称查找并执行工具，再将执行结果封装成与原工具调用对应的 ToolMessage。不过，实际项目">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【LangGraph】LangGraph的工具调用">
+<meta property="og:url" content="https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/index.html">
+<meta property="og:site_name" content="韦绍炜的博客">
+<meta property="og:description" content="【LangGraph】LangGraph的工具调用1.1 工具节点的工具是 Agent 扩展外部能力的重要组件之一。本节以最基础的 ReAct 式工具调用循环为例，分别介绍手动实现工具节点和使用预构建 ToolNode 两种方式。 手动实现有助于理解工具调用的基本流程：模型生成工具调用请求，工具节点根据名称查找并执行工具，再将执行结果封装成与原工具调用对应的 ToolMessage。不过，实际项目">
+<meta property="og:locale">
+<meta property="og:image" content="https://wisiw.github.io.git/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_1_0.png">
+<meta property="article:published_time" content="2026-12-03T03:44:05.000Z">
+<meta property="article:modified_time" content="2026-12-16T18:51:57.117Z">
+<meta property="article:author" content="wsw">
+<meta property="article:tag" content="LangGraph">
+<meta property="article:tag" content="工具调用">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://wisiw.github.io.git/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_1_0.png">
+  
+  
+    <link rel="icon" href="/favicon.ico">
+  
+  <link href="//cdn.bootcss.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<script src="/js/pace.min.js"></script>
+
+  
+
+  
+  
+
+<meta name="generator" content="Hexo 5.3.0"></head>
+
+<body>
+  <div id="container">
+      <header id="header">
+    <div id="banner"></div>
+    <div id="header-outer">
+        <div id="header-menu" class="header-menu-pos animated">
+            <div class="header-menu-container">
+                <a href="/" class="left">
+                    <span class="site-title">wsw&#39;s Blog</span>
+                </a>
+                <nav id="header-menu-nav" class="right">
+                    
+                    <a  href="/">
+                        <i class="fa fa-home"></i>
+                        <span>Home</span>
+                    </a>
+                    
+                    <a  href="/archives">
+                        <i class="fa fa-archive"></i>
+                        <span>Archives</span>
+                    </a>
+                    
+                    <a  href="/about">
+                        <i class="fa fa-user"></i>
+                        <span>About</span>
+                    </a>
+                    
+                </nav>
+                <a class="mobile-header-menu-button">
+                    <i class="fa fa-bars"></i>
+                </a>
+            </div>
+        </div>
+        <div id="header-row">
+            <div id="logo">
+                <a href="/">
+                    <img src="/images/logo.png" alt="logo">
+                </a>
+            </div>
+            <div class="header-info">
+                <div id="header-title">
+                    
+                    <h2>
+                        wsw&#39;s Blog
+                    </h2>
+                    
+                </div>
+                <div id="header-description">
+                    
+                    <h3>
+                        人生路远,怎能不给自己找点乐子呢
+                    </h3>
+                    
+                </div>
+            </div>
+            <nav class="header-nav">
+                <div class="social">
+                    
+                        <a title="MinHow" target="_blank" href="http://blog.wswei.cn">
+                            <i class="fa fa-home fa-2x"></i></a>
+                    
+                        <a title="Github" target="_blank" href="https://github.com/WiSiW">
+                            <i class="fa fa-github fa-2x"></i></a>
+                    
+                </div>
+            </nav>
+        </div>
+    </div>
+</header>
+      <div class="outer">
+        <section id="main" class="body-wrap"><article id="post-【LangGraph】LangGraph的工具" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+      <header class="article-header">
+        
+  
+    <h1 class="post-title" itemprop="name">
+      【LangGraph】LangGraph的工具调用
+    </h1>
+    <div class="post-title-bar">
+      <ul>
+          
+        <li>
+          <i class="fa fa-calendar"></i>  2026-12-03
+        </li>
+        <li>
+          <i class="fa fa-eye"></i>
+          <span id="busuanzi_value_page_pv"></span>
+        </li>
+      </ul>
+    </div>
+  
+
+          
+      </header>
+    
+    <div class="article-entry post-content" itemprop="articleBody">
+      
+            
+            <h1 id="【LangGraph】LangGraph的工具调用"><a href="#【LangGraph】LangGraph的工具调用" class="headerlink" title="【LangGraph】LangGraph的工具调用"></a>【LangGraph】LangGraph的工具调用</h1><h2 id="1-1-工具节点的"><a href="#1-1-工具节点的" class="headerlink" title="1.1 工具节点的"></a>1.1 工具节点的</h2><p>工具是 <code>Agent</code> 扩展外部能力的重要组件之一。本节以最基础的 <strong><code>ReAct</code> 式工具调用循环</strong>为例，分别介绍手动实现工具节点和使用预构建 <code>ToolNode</code> 两种方式。</p>
+<p>手动实现有助于理解工具调用的基本流程：模型生成工具调用请求，工具节点根据名称查找并执行工具，再将执行结果封装成与原工具调用对应的 <code>ToolMessage</code>。不过，实际项目还需要处理参数校验、异常处理、运行时注入、并行执行以及 <code>Command</code> 传播等问题。</p>
+<p><code>ToolNode</code> 对这些通用逻辑进行了封装，适合在需要自定义图结构和工具调用流程的场景中使用。</p>
+<h3 id="手动处理工具调用"><a href="#手动处理工具调用" class="headerlink" title="手动处理工具调用"></a>手动处理工具调用</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage, ToolMessage</span><br><span class="line"><span class="keyword">from</span> langchain.tools <span class="keyword">import</span> tool</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> loguru <span class="keyword">import</span> logger</span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_weather</span>(<span class="params">city: <span class="built_in">str</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询指定城市的当日天气</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        city: 城市名称</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">f&quot;<span class="subst">&#123;city&#125;</span> 今天天气不错&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_news</span>(<span class="params">home_or_abroad: <span class="built_in">bool</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询国内外新闻</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        home_or_abroad: 查询国内还是国外新闻，True: 国内新闻，False：国外新闻</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">if</span> home_or_abroad:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;Kimi 新模型发布&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;Anthropic 暂停新模型访问&quot;</span></span><br><span class="line"></span><br><span class="line">tools_by_name = &#123;</span><br><span class="line">    <span class="string">&quot;get_weather&quot;</span>: get_weather,</span><br><span class="line">    <span class="string">&quot;get_news&quot;</span>: get_news</span><br><span class="line">&#125;</span><br><span class="line">tools = [get_weather, get_news]</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">llm_with_tools = llm.bind_tools(tools=tools)</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    messages = state[<span class="string">&#x27;messages&#x27;</span>]</span><br><span class="line">    response = llm_with_tools.invoke(messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response]</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_tool</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    last_msg = state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>]</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> last_msg.tool_calls:</span><br><span class="line">        <span class="keyword">return</span> &#123;&#125;</span><br><span class="line"></span><br><span class="line">    tool_msgs = []</span><br><span class="line">    <span class="keyword">for</span> tool_call <span class="keyword">in</span> last_msg.tool_calls:</span><br><span class="line">        tool = tools_by_name[tool_call[<span class="string">&quot;name&quot;</span>]]</span><br><span class="line">        logger.info(<span class="string">&quot;工具 &#123;&#125; 被调用, 对应的 tool_call: &#123;&#125;&quot;</span>, tool_call[<span class="string">&quot;name&quot;</span>], tool_call)</span><br><span class="line">        tool_res = tool.invoke(tool_call[<span class="string">&quot;args&quot;</span>])</span><br><span class="line">        tool_msg = ToolMessage(</span><br><span class="line">            name = tool_call[<span class="string">&quot;name&quot;</span>],</span><br><span class="line">            content = tool_res,</span><br><span class="line">            tool_call_id = tool_call[<span class="string">&quot;id&quot;</span>]</span><br><span class="line">        )</span><br><span class="line">        tool_msgs.append(tool_msg)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: tool_msgs</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: MessagesState</span>) -&gt; Literal[&quot;node_tool&quot;, END]:</span></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>].tool_calls:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;node_tool&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=MessagesState)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, node_tool)</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(<span class="string">&quot;node_llm&quot;</span>, router, path_map=[<span class="string">&quot;node_tool&quot;</span>, END])</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_tool&quot;</span>, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天北京天气如何？国内有哪些新闻&quot;</span>)]&#125;)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res[<span class="string">&#x27;messages&#x27;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br></pre></td></tr></table></figure>
+
+
+<p><img src="/images/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7_1_0.png" alt="png"></p>
+<pre><code>[32m2026-12-13 01:42:28.110[0m | [1mINFO    [0m | [36m__main__[0m:[36mnode_tool[0m:[36m63[0m - [1m工具 get_weather 被调用, 对应的 tool_call: &#123;&#39;name&#39;: &#39;get_weather&#39;, &#39;args&#39;: &#123;&#39;city&#39;: &#39;北京&#39;&#125;, &#39;id&#39;: &#39;bc691f63-e26e-4b88-accc-a47a3d4239ad&#39;, &#39;type&#39;: &#39;tool_call&#39;&#125;[0m
+[32m2026-12-13 01:42:28.112[0m | [1mINFO    [0m | [36m__main__[0m:[36mnode_tool[0m:[36m63[0m - [1m工具 get_news 被调用, 对应的 tool_call: &#123;&#39;name&#39;: &#39;get_news&#39;, &#39;args&#39;: &#123;&#39;home_or_abroad&#39;: True&#125;, &#39;id&#39;: &#39;e15a6588-8350-40b3-9fff-663b32fddf7d&#39;, &#39;type&#39;: &#39;tool_call&#39;&#125;[0m
+
+
+================================[1m Human Message [0m=================================
+
+今天北京天气如何？国内有哪些新闻
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (bc691f63-e26e-4b88-accc-a47a3d4239ad)
+ Call ID: bc691f63-e26e-4b88-accc-a47a3d4239ad
+  Args:
+    city: 北京
+  get_news (e15a6588-8350-40b3-9fff-663b32fddf7d)
+ Call ID: e15a6588-8350-40b3-9fff-663b32fddf7d
+  Args:
+    home_or_abroad: True
+=================================[1m Tool Message [0m=================================
+Name: get_weather
+
+北京 今天天气不错
+=================================[1m Tool Message [0m=================================
+Name: get_news
+
+Kimi 新模型发布
+==================================[1m Ai Message [0m==================================
+
+今天北京天气晴朗，适合外出活动。国内新闻方面，Kimi新模型正式发布，该模型在自然语言处理领域展现了强大的能力，成为科技界关注的焦点。</code></pre>
+<p><strong>注意</strong>：上述代码按照 <code>tool_calls</code> 的顺序串行执行工具，主要用于展示底层流程。<code>ToolNode</code> 在同步调用中可通过执行器并行处理多个工具调用，在异步调用中则使用 <code>asyncio.gather()</code> 并发执行。</p>
+<h3 id="用ToolNode处理工具调用"><a href="#用ToolNode处理工具调用" class="headerlink" title="用ToolNode处理工具调用"></a>用<code>ToolNode</code>处理工具调用</h3><p>手动实现工具节点完成了以下工作：读取最后一条 <code>AIMessage</code> 中的 <code>tool_calls</code>，根据工具名称查找并执行对应工具，再把执行结果封装成与原工具调用一一对应的 <code>ToolMessage</code>。</p>
+<p>这种实现适合帮助我们理解工具调用的基本流程，但它只覆盖了最简单的场景。实际项目还需要处理无效工具名、参数校验、异常处理、运行时参数注入、<code>Command</code> 传播以及多个工具调用的并行执行等问题。</p>
+<p><code>LangGraph</code> 提供了预构建的 <code>ToolNode</code>。只需传入工具列表，它便可以完成上述所有操作。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.prebuilt.tool_node <span class="keyword">import</span> ToolNode</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage</span><br><span class="line"><span class="keyword">from</span> langchain.tools <span class="keyword">import</span> tool</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_weather</span>(<span class="params">city: <span class="built_in">str</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询指定城市的当日天气</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        city: 城市名称</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">f&quot;<span class="subst">&#123;city&#125;</span> 今天天气不错&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_news</span>(<span class="params">home_or_abroad: <span class="built_in">bool</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询国内外新闻</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        home_or_abroad: 查询国内还是国外新闻，True: 国内新闻，False：国外新闻</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">if</span> home_or_abroad:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;Kimi 新模型发布&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;Anthropic 暂停新模型访问&quot;</span></span><br><span class="line"></span><br><span class="line">tools = [get_weather, get_news]</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line">llm_with_tools = llm.bind_tools(tools=tools)</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    messages = state[<span class="string">&#x27;messages&#x27;</span>]</span><br><span class="line">    response = llm_with_tools.invoke(messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response]</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: MessagesState</span>) -&gt; Literal[&quot;node_tool&quot;, END]:</span></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>].tool_calls:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;node_tool&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=MessagesState)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, ToolNode(tools=tools))</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(<span class="string">&quot;node_llm&quot;</span>, router, path_map=[<span class="string">&quot;node_tool&quot;</span>, END])</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_tool&quot;</span>, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天北京天气如何？国内有哪些新闻？&quot;</span>)]&#125;)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res[<span class="string">&#x27;messages&#x27;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br></pre></td></tr></table></figure>
+
+<pre><code>---------------------------------------------------------------------------
+
+ValueError                                Traceback (most recent call last)
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langgraph\pregel\main.py:997, in Pregel._repr_mimebundle_(self, **kwargs)
+    993 def _repr_mimebundle_(self, **kwargs: Any) -&gt; dict[str, Any]:
+    994     &quot;&quot;&quot;Mime bundle used by Jupyter to display the graph&quot;&quot;&quot;
+    995     return &#123;
+    996         &quot;text/plain&quot;: repr(self),
+--&gt; 997         &quot;image/png&quot;: self.get_graph().draw_mermaid_png(),
+    998     &#125;
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph.py:695, in Graph.draw_mermaid_png(self, curve_style, node_colors, wrap_label_n_words, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, frontmatter_config, base_url, proxies)
+    685 from langchain_core.runnables.graph_mermaid import (  # noqa: PLC0415
+    686     draw_mermaid_png,
+    687 )
+    689 mermaid_syntax = self.draw_mermaid(
+    690     curve_style=curve_style,
+    691     node_colors=node_colors,
+    692     wrap_label_n_words=wrap_label_n_words,
+    693     frontmatter_config=frontmatter_config,
+    694 )
+--&gt; 695 return draw_mermaid_png(
+    696     mermaid_syntax=mermaid_syntax,
+    697     output_file_path=output_file_path,
+    698     draw_method=draw_method,
+    699     background_color=background_color,
+    700     padding=padding,
+    701     max_retries=max_retries,
+    702     retry_delay=retry_delay,
+    703     proxies=proxies,
+    704     base_url=base_url,
+    705 )
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:314, in draw_mermaid_png(mermaid_syntax, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, base_url, proxies)
+    308     img_bytes = asyncio.run(
+    309         _render_mermaid_using_pyppeteer(
+    310             mermaid_syntax, output_file_path, background_color, padding
+    311         )
+    312     )
+    313 elif draw_method == MermaidDrawMethod.API:
+--&gt; 314     img_bytes = _render_mermaid_using_api(
+    315         mermaid_syntax,
+    316         output_file_path=output_file_path,
+    317         background_color=background_color,
+    318         max_retries=max_retries,
+    319         retry_delay=retry_delay,
+    320         base_url=base_url,
+    321         proxies=proxies,
+    322     )
+    323 else:
+    324     supported_methods = &quot;, &quot;.join([m.value for m in MermaidDrawMethod])  # type: ignore[unreachable]
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:484, in _render_mermaid_using_api(mermaid_syntax, output_file_path, background_color, file_type, max_retries, retry_delay, proxies, base_url)
+    479     # For other status codes, fail immediately
+    480     msg = (
+    481         f&quot;Failed to reach &#123;base_url&#125; API while trying to render &quot;
+    482         f&quot;your graph. Status code: &#123;response.status_code&#125;.\n\n&quot;
+    483     ) + error_msg_suffix
+--&gt; 484     raise ValueError(msg)
+    486 except (requests.RequestException, requests.Timeout) as e:
+    487     if attempt &lt; max_retries:
+    488         # Exponential backoff with jitter
+
+
+ValueError: Failed to reach https://mermaid.ink API while trying to render your graph. Status code: 400.
+
+To resolve this issue:
+1. Check your internet connection and try again
+2. Try with higher retry settings: `draw_mermaid_png(..., max_retries=5, retry_delay=2.0)`
+3. Use the Pyppeteer rendering method which will render your graph locally in a browser: `draw_mermaid_png(..., draw_method=MermaidDrawMethod.PYPPETEER)`
+
+
+
+&lt;langgraph.graph.state.CompiledStateGraph at 0x1aa473e62a0&gt;
+
+
+================================[1m Human Message [0m=================================
+
+今天北京天气如何？国内有哪些新闻？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (0348c00d-6912-4458-81d3-5d9b7be7f2dc)
+ Call ID: 0348c00d-6912-4458-81d3-5d9b7be7f2dc
+  Args:
+    city: 北京
+  get_news (d98a2beb-0b8c-43ff-94e1-a91b90bcf880)
+ Call ID: d98a2beb-0b8c-43ff-94e1-a91b90bcf880
+  Args:
+    home_or_abroad: True
+=================================[1m Tool Message [0m=================================
+Name: get_weather
+
+北京 今天天气不错
+=================================[1m Tool Message [0m=================================
+Name: get_news
+
+Kimi 新模型发布
+==================================[1m Ai Message [0m==================================
+
+今天北京的天气很不错，适合外出活动哦！国内新闻方面，Kimi新模型的发布成为了热议话题，这款模型在多项技术指标上都有显著突破，值得关注。</code></pre>
+<p>上述代码使用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">tools = [get_weather, get_news]</span><br><span class="line"></span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, ToolNode(tools=tools))</span><br></pre></td></tr></table></figure>
+<p>代替：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line">tools = [get_weather, get_news]</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_tool</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    last_msg = state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>]</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> last_msg.tool_calls:</span><br><span class="line">        <span class="keyword">return</span> &#123;&#125;</span><br><span class="line"></span><br><span class="line">    tool_msgs = []</span><br><span class="line">    <span class="keyword">for</span> tool_call <span class="keyword">in</span> last_msg.tool_calls:</span><br><span class="line">        tool = tools_by_name[tool_call[<span class="string">&quot;name&quot;</span>]]</span><br><span class="line">        logger.info(<span class="string">&quot;工具 &#123;&#125; 被调用, 对应的 tool_call: &#123;&#125;&quot;</span>, tool_call[<span class="string">&quot;name&quot;</span>], tool_call)</span><br><span class="line">        tool_res = tool.invoke(tool_call[<span class="string">&quot;args&quot;</span>])</span><br><span class="line">        tool_msg = ToolMessage(</span><br><span class="line">            name = tool_call[<span class="string">&quot;name&quot;</span>],</span><br><span class="line">            content = tool_res,</span><br><span class="line">            tool_call_id = tool_call[<span class="string">&quot;id&quot;</span>]</span><br><span class="line">        )</span><br><span class="line">        tool_msgs.append(tool_msg)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: tool_msgs</span><br><span class="line">    &#125;</span><br><span class="line">...</span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, node_tool)</span><br></pre></td></tr></table></figure>
+<h2 id="1-2-进阶用法"><a href="#1-2-进阶用法" class="headerlink" title="1.2 进阶用法"></a>1.2 进阶用法</h2><h3 id="ToolRunTime"><a href="#ToolRunTime" class="headerlink" title="ToolRunTime"></a><code>ToolRunTime</code></h3><p><code>ToolRuntime</code> 是专门面向工具调用的运行时对象。</p>
+<p>按照官方规范：</p>
+<ul>
+<li>工具函数中存在名为 <code>runtime</code></li>
+<li>并且类型标注为 <code>ToolRuntime</code> 的参数时</li>
+</ul>
+<p>底层运行时会在调用工具前自动注入 <code>ToolRuntime</code> 实例。根据源码实现，某些不规范的写法也能注入运行时实例，但并不规范，不推荐。</p>
+<p>需要注意，<code>ToolRuntime</code> 与图节点中使用的 <code>langgraph.runtime.Runtime</code> 并不是同一个类型。前者额外提供了当前图状态、运行配置和工具调用 ID 等工具调用专属信息。</p>
+<p>当前版本，<code>ToolRuntime</code> 的核心定义如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@dataclass</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">ToolRuntime</span>(<span class="params">_DirectlyInjectedToolArg, Generic[ContextT, StateT]</span>):</span></span><br><span class="line">    state: StateT</span><br><span class="line">    context: ContextT</span><br><span class="line">    config: RunnableConfig</span><br><span class="line">    stream_writer: StreamWriter</span><br><span class="line">    tool_call_id: <span class="built_in">str</span> | <span class="literal">None</span></span><br><span class="line">    store: BaseStore | <span class="literal">None</span></span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>state</code>：图状态，短期记忆</li>
+<li><code>context</code>：运行时上下文</li>
+<li><code>config</code>：运行时配置，包含元数据</li>
+<li><code>stream_writer</code>：自定义流式输出写入器</li>
+<li><code>tool_call_id</code>：工具调用 <strong><code>ID</code></strong></li>
+<li><code>store</code>：长期记忆</li>
+</ul>
+<p>借助 <code>runtime</code>，工具可以访问上述所有资源。</p>
+<h3 id="在工具中更新状态"><a href="#在工具中更新状态" class="headerlink" title="在工具中更新状态"></a>在工具中更新状态</h3><p>工具不仅可以返回普通结果，还可以返回 <code>Command(update=...)</code>，将业务结果写入图状态。</p>
+<p>当工具由模型发起调用时，消息历史中的 <code>AIMessage.tool_calls</code> 必须紧跟与之匹配的 <code>ToolMessage</code>。</p>
+<p>当工具返回普通结果时，<code>ToolNode</code> 会帮我们完成运行结果到 <code>ToolMessage</code> 的转换，并追加到消息列表。</p>
+<p>但工具返回 <code>Command</code> 时，上述操作需要开发者完成，此时还应在 <code>Command.update</code> 的消息字段中写入对应的 <code>ToolMessage</code>。</p>
+<p>如果同一轮并行执行的多个工具可能更新同一个普通状态字段，需要为该字段配置合适的归并函数；否则可能出现并发更新冲突。本例中的两个工具分别更新 <code>weather_res</code> 和 <code>news_res</code>，因此不存在该问题。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.prebuilt.tool_node <span class="keyword">import</span> ToolNode, ToolRuntime</span><br><span class="line"><span class="keyword">from</span> langgraph.types <span class="keyword">import</span> Command</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage, ToolMessage</span><br><span class="line"><span class="keyword">from</span> langchain.tools <span class="keyword">import</span> tool</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">MessagesState</span>):</span></span><br><span class="line">    weather_res: <span class="built_in">str</span></span><br><span class="line">    news_res: <span class="built_in">str</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_weather</span>(<span class="params">city: <span class="built_in">str</span>, runtime: ToolRuntime</span>) -&gt; Command:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询指定城市的当日天气</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        city: 城市名称</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    res = <span class="string">f&quot;<span class="subst">&#123;city&#125;</span> 今天天气不错&quot;</span></span><br><span class="line">    tool_call_id = runtime.tool_call_id</span><br><span class="line">    tool_msg = ToolMessage(tool_call_id=tool_call_id, content=res)</span><br><span class="line">    <span class="keyword">return</span> Command(</span><br><span class="line">        update = &#123;</span><br><span class="line">            <span class="string">&quot;weather_res&quot;</span>: res,</span><br><span class="line">            <span class="string">&quot;messages&quot;</span>: [tool_msg]</span><br><span class="line">        &#125;</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_news</span>(<span class="params">home_or_abroad: <span class="built_in">bool</span>, runtime: ToolRuntime</span>) -&gt; Command:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询国内外新闻</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        home_or_abroad: 查询国内还是国外新闻，True: 国内新闻，False：国外新闻</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">if</span> home_or_abroad:</span><br><span class="line">        res = <span class="string">&quot;Kimi 新模型发布&quot;</span></span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        res = <span class="string">&quot;Anthropic 暂停新模型访问&quot;</span></span><br><span class="line">    tool_call_id = runtime.tool_call_id</span><br><span class="line">    tool_msg = ToolMessage(tool_call_id=tool_call_id, content=res)</span><br><span class="line">    <span class="keyword">return</span> Command(</span><br><span class="line">        update = &#123;</span><br><span class="line">            <span class="string">&quot;news_res&quot;</span>: res,</span><br><span class="line">            <span class="string">&quot;messages&quot;</span>: [tool_msg]</span><br><span class="line">        &#125;</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">tools = [get_weather, get_news]</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line">llm_with_tools = llm.bind_tools(tools=tools)</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    messages = state[<span class="string">&#x27;messages&#x27;</span>]</span><br><span class="line">    response = llm_with_tools.invoke(messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response]</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: OverAllState</span>) -&gt; Literal[&quot;node_tool&quot;, END]:</span></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>].tool_calls:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;node_tool&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=OverAllState)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, ToolNode(tools=tools))</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(<span class="string">&quot;node_llm&quot;</span>, router, path_map=[<span class="string">&quot;node_tool&quot;</span>, END])</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_tool&quot;</span>, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天北京天气如何？国内有哪些新闻？&quot;</span>)]&#125;)</span><br><span class="line">print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt; messages &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res.pop(<span class="string">&#x27;messages&#x27;</span>):</span><br><span class="line">    msg.pretty_print()</span><br><span class="line"></span><br><span class="line">print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt; res without messages &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line">print(res)</span><br></pre></td></tr></table></figure>
+
+<pre><code>---------------------------------------------------------------------------
+
+ValueError                                Traceback (most recent call last)
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langgraph\pregel\main.py:997, in Pregel._repr_mimebundle_(self, **kwargs)
+    993 def _repr_mimebundle_(self, **kwargs: Any) -&gt; dict[str, Any]:
+    994     &quot;&quot;&quot;Mime bundle used by Jupyter to display the graph&quot;&quot;&quot;
+    995     return &#123;
+    996         &quot;text/plain&quot;: repr(self),
+--&gt; 997         &quot;image/png&quot;: self.get_graph().draw_mermaid_png(),
+    998     &#125;
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph.py:695, in Graph.draw_mermaid_png(self, curve_style, node_colors, wrap_label_n_words, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, frontmatter_config, base_url, proxies)
+    685 from langchain_core.runnables.graph_mermaid import (  # noqa: PLC0415
+    686     draw_mermaid_png,
+    687 )
+    689 mermaid_syntax = self.draw_mermaid(
+    690     curve_style=curve_style,
+    691     node_colors=node_colors,
+    692     wrap_label_n_words=wrap_label_n_words,
+    693     frontmatter_config=frontmatter_config,
+    694 )
+--&gt; 695 return draw_mermaid_png(
+    696     mermaid_syntax=mermaid_syntax,
+    697     output_file_path=output_file_path,
+    698     draw_method=draw_method,
+    699     background_color=background_color,
+    700     padding=padding,
+    701     max_retries=max_retries,
+    702     retry_delay=retry_delay,
+    703     proxies=proxies,
+    704     base_url=base_url,
+    705 )
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:314, in draw_mermaid_png(mermaid_syntax, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, base_url, proxies)
+    308     img_bytes = asyncio.run(
+    309         _render_mermaid_using_pyppeteer(
+    310             mermaid_syntax, output_file_path, background_color, padding
+    311         )
+    312     )
+    313 elif draw_method == MermaidDrawMethod.API:
+--&gt; 314     img_bytes = _render_mermaid_using_api(
+    315         mermaid_syntax,
+    316         output_file_path=output_file_path,
+    317         background_color=background_color,
+    318         max_retries=max_retries,
+    319         retry_delay=retry_delay,
+    320         base_url=base_url,
+    321         proxies=proxies,
+    322     )
+    323 else:
+    324     supported_methods = &quot;, &quot;.join([m.value for m in MermaidDrawMethod])  # type: ignore[unreachable]
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:484, in _render_mermaid_using_api(mermaid_syntax, output_file_path, background_color, file_type, max_retries, retry_delay, proxies, base_url)
+    479     # For other status codes, fail immediately
+    480     msg = (
+    481         f&quot;Failed to reach &#123;base_url&#125; API while trying to render &quot;
+    482         f&quot;your graph. Status code: &#123;response.status_code&#125;.\n\n&quot;
+    483     ) + error_msg_suffix
+--&gt; 484     raise ValueError(msg)
+    486 except (requests.RequestException, requests.Timeout) as e:
+    487     if attempt &lt; max_retries:
+    488         # Exponential backoff with jitter
+
+
+ValueError: Failed to reach https://mermaid.ink API while trying to render your graph. Status code: 400.
+
+To resolve this issue:
+1. Check your internet connection and try again
+2. Try with higher retry settings: `draw_mermaid_png(..., max_retries=5, retry_delay=2.0)`
+3. Use the Pyppeteer rendering method which will render your graph locally in a browser: `draw_mermaid_png(..., draw_method=MermaidDrawMethod.PYPPETEER)`
+
+
+
+&lt;langgraph.graph.state.CompiledStateGraph at 0x1b7e9b2b6e0&gt;
+
+
+============================== -&gt; messages &lt;- ==============================
+================================[1m Human Message [0m=================================
+
+今天北京天气如何？国内有哪些新闻？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (62560afb-c704-4ae6-86f0-07fecf8dd0ed)
+ Call ID: 62560afb-c704-4ae6-86f0-07fecf8dd0ed
+  Args:
+    city: 北京
+  get_news (c6801910-6a97-4914-baeb-a29e66507560)
+ Call ID: c6801910-6a97-4914-baeb-a29e66507560
+  Args:
+    home_or_abroad: True
+=================================[1m Tool Message [0m=================================
+Name: get_weather
+
+北京 今天天气不错
+=================================[1m Tool Message [0m=================================
+Name: get_news
+
+Kimi 新模型发布
+==================================[1m Ai Message [0m==================================
+
+今天北京的天气不错，适合外出活动。国内新闻方面，Kimi新模型正式发布，该模型在多项技术指标上实现了突破，成为近期科技领域的热点话题。
+============================== -&gt; res without messages &lt;- ==============================
+&#123;&#39;weather_res&#39;: &#39;北京 今天天气不错&#39;, &#39;news_res&#39;: &#39;Kimi 新模型发布&#39;&#125;</code></pre>
+<h3 id="工具节点执行与容错机制"><a href="#工具节点执行与容错机制" class="headerlink" title="工具节点执行与容错机制"></a>工具节点执行与容错机制</h3><p><code>ToolNode</code> 提供同步工具调用包装器 <code>wrap_tool_call</code>，用于在工具执行前后插入自定义逻辑。</p>
+<p>它与 <code>LangChain Agent</code> 中间件 <code>wrap_tool_call</code> 的核心机制相同：接收当前工具调用请求 <code>request</code> 和真正执行工具的回调 <code>execute</code>，可以选择不调用、调用一次或多次 <code>execute(request)</code>，并最终返回 <code>ToolMessage</code> 或 <code>Command</code>。</p>
+<p>因此，<code>wrap_tool_call</code> 可以用于重试、缓存、请求改写、短路返回和自定义控制流等场景。异步工具链路还可以使用对应的 <code>awrap_tool_call</code>。</p>
+<p>此处通过重试和缓存机制的实现，介绍 <code>wrap_tool_call</code> 的用法。</p>
+<h4 id="重试机制"><a href="#重试机制" class="headerlink" title="重试机制"></a>重试机制</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.prebuilt.tool_node <span class="keyword">import</span> ToolNode</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage, ToolMessage</span><br><span class="line"><span class="keyword">from</span> langchain.tools <span class="keyword">import</span> tool</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> dataclasses <span class="keyword">import</span> dataclass</span><br><span class="line"><span class="keyword">from</span> loguru <span class="keyword">import</span> logger</span><br><span class="line"></span><br><span class="line"><span class="keyword">import</span> random</span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_weather</span>(<span class="params">city: <span class="built_in">str</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询指定城市的当日天气</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        city: 城市名称</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="comment"># 70% 概率因网络波动而调用失败</span></span><br><span class="line">    rand_int = random.randint(<span class="number">1</span>,<span class="number">10</span>)</span><br><span class="line">    <span class="keyword">if</span> rand_int &lt; <span class="number">8</span>:</span><br><span class="line">        <span class="keyword">raise</span> ConnectionError(<span class="string">&quot;网络波动失败&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="string">f&quot;<span class="subst">&#123;city&#125;</span> 今天天气不错&quot;</span></span><br><span class="line"></span><br><span class="line">tools = [get_weather]</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line">llm_with_tools = llm.bind_tools(tools=tools)</span><br><span class="line"></span><br><span class="line"><span class="meta">@dataclass</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">UserContext</span>:</span></span><br><span class="line">    max_attempts: <span class="built_in">int</span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    messages = state[<span class="string">&#x27;messages&#x27;</span>]</span><br><span class="line">    response = llm_with_tools.invoke(messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response]</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: MessagesState</span>) -&gt; Literal[&quot;node_tool&quot;, END]:</span></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>].tool_calls:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;node_tool&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">wrap_tool_call</span>(<span class="params">request, execute</span>):</span></span><br><span class="line">    max_attempts = request.runtime.context.max_attempts</span><br><span class="line">    tool_call_id = request.runtime.tool_call_id</span><br><span class="line"></span><br><span class="line">    tool_msg = <span class="string">&quot;&quot;</span></span><br><span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(max_attempts):</span><br><span class="line">        <span class="keyword">try</span>:</span><br><span class="line">            tool_msg = execute(request)</span><br><span class="line">            <span class="keyword">break</span></span><br><span class="line">        <span class="keyword">except</span> ConnectionError <span class="keyword">as</span> e:</span><br><span class="line">            logger.info(<span class="string">&quot;工具调用失败，当前调用次数: &#123;&#125;, 调用次数上限: &#123;&#125;, 异常信息: &#123;&#125;&quot;</span>, i + <span class="number">1</span>, max_attempts, e)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> tool_msg:</span><br><span class="line">        tool_msg = ToolMessage(</span><br><span class="line">            tool_call_id = tool_call_id,</span><br><span class="line">            content = <span class="string">&quot;调用次数到达上限，调用失败&quot;</span></span><br><span class="line">        )</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> tool_msg</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=MessagesState, context_schema=UserContext)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, ToolNode(tools=tools, wrap_tool_call=wrap_tool_call))</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(<span class="string">&quot;node_llm&quot;</span>, router, path_map=[<span class="string">&quot;node_tool&quot;</span>, END])</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_tool&quot;</span>, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line">res = graph.invoke(</span><br><span class="line">    &#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天北京天气如何？&quot;</span>)]&#125;,</span><br><span class="line">    context = UserContext(max_attempts=<span class="number">3</span>)</span><br><span class="line">)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res[<span class="string">&#x27;messages&#x27;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<pre><code>---------------------------------------------------------------------------
+
+ValueError                                Traceback (most recent call last)
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langgraph\pregel\main.py:997, in Pregel._repr_mimebundle_(self, **kwargs)
+    993 def _repr_mimebundle_(self, **kwargs: Any) -&gt; dict[str, Any]:
+    994     &quot;&quot;&quot;Mime bundle used by Jupyter to display the graph&quot;&quot;&quot;
+    995     return &#123;
+    996         &quot;text/plain&quot;: repr(self),
+--&gt; 997         &quot;image/png&quot;: self.get_graph().draw_mermaid_png(),
+    998     &#125;
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph.py:695, in Graph.draw_mermaid_png(self, curve_style, node_colors, wrap_label_n_words, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, frontmatter_config, base_url, proxies)
+    685 from langchain_core.runnables.graph_mermaid import (  # noqa: PLC0415
+    686     draw_mermaid_png,
+    687 )
+    689 mermaid_syntax = self.draw_mermaid(
+    690     curve_style=curve_style,
+    691     node_colors=node_colors,
+    692     wrap_label_n_words=wrap_label_n_words,
+    693     frontmatter_config=frontmatter_config,
+    694 )
+--&gt; 695 return draw_mermaid_png(
+    696     mermaid_syntax=mermaid_syntax,
+    697     output_file_path=output_file_path,
+    698     draw_method=draw_method,
+    699     background_color=background_color,
+    700     padding=padding,
+    701     max_retries=max_retries,
+    702     retry_delay=retry_delay,
+    703     proxies=proxies,
+    704     base_url=base_url,
+    705 )
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:314, in draw_mermaid_png(mermaid_syntax, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, base_url, proxies)
+    308     img_bytes = asyncio.run(
+    309         _render_mermaid_using_pyppeteer(
+    310             mermaid_syntax, output_file_path, background_color, padding
+    311         )
+    312     )
+    313 elif draw_method == MermaidDrawMethod.API:
+--&gt; 314     img_bytes = _render_mermaid_using_api(
+    315         mermaid_syntax,
+    316         output_file_path=output_file_path,
+    317         background_color=background_color,
+    318         max_retries=max_retries,
+    319         retry_delay=retry_delay,
+    320         base_url=base_url,
+    321         proxies=proxies,
+    322     )
+    323 else:
+    324     supported_methods = &quot;, &quot;.join([m.value for m in MermaidDrawMethod])  # type: ignore[unreachable]
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:484, in _render_mermaid_using_api(mermaid_syntax, output_file_path, background_color, file_type, max_retries, retry_delay, proxies, base_url)
+    479     # For other status codes, fail immediately
+    480     msg = (
+    481         f&quot;Failed to reach &#123;base_url&#125; API while trying to render &quot;
+    482         f&quot;your graph. Status code: &#123;response.status_code&#125;.\n\n&quot;
+    483     ) + error_msg_suffix
+--&gt; 484     raise ValueError(msg)
+    486 except (requests.RequestException, requests.Timeout) as e:
+    487     if attempt &lt; max_retries:
+    488         # Exponential backoff with jitter
+
+
+ValueError: Failed to reach https://mermaid.ink API while trying to render your graph. Status code: 400.
+
+To resolve this issue:
+1. Check your internet connection and try again
+2. Try with higher retry settings: `draw_mermaid_png(..., max_retries=5, retry_delay=2.0)`
+3. Use the Pyppeteer rendering method which will render your graph locally in a browser: `draw_mermaid_png(..., draw_method=MermaidDrawMethod.PYPPETEER)`
+
+
+
+&lt;langgraph.graph.state.CompiledStateGraph at 0x1aa48867bf0&gt;
+
+
+[32m2026-12-12 23:50:19.501[0m | [1mINFO    [0m | [36m__main__[0m:[36mwrap_tool_call[0m:[36m66[0m - [1m工具调用失败，当前调用次数: 1, 调用次数上限: 3, 异常信息: 网络波动失败[0m
+[32m2026-12-12 23:50:19.506[0m | [1mINFO    [0m | [36m__main__[0m:[36mwrap_tool_call[0m:[36m66[0m - [1m工具调用失败，当前调用次数: 2, 调用次数上限: 3, 异常信息: 网络波动失败[0m
+[32m2026-12-12 23:50:19.507[0m | [1mINFO    [0m | [36m__main__[0m:[36mwrap_tool_call[0m:[36m66[0m - [1m工具调用失败，当前调用次数: 3, 调用次数上限: 3, 异常信息: 网络波动失败[0m
+
+
+================================[1m Human Message [0m=================================
+
+今天北京天气如何？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (afc1ab86-42b3-4980-b5f4-59b5c1ed227c)
+ Call ID: afc1ab86-42b3-4980-b5f4-59b5c1ed227c
+  Args:
+    city: 北京
+=================================[1m Tool Message [0m=================================
+
+调用次数到达上限，调用失败
+==================================[1m Ai Message [0m==================================
+
+很抱歉，目前无法获取天气信息。建议您稍后再试，或使用天气预报应用/网站查询北京实时天气。需要其他帮助吗？</code></pre>
+<h4 id="缓存机制"><a href="#缓存机制" class="headerlink" title="缓存机制"></a>缓存机制</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.prebuilt.tool_node <span class="keyword">import</span> ToolNode</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage, ToolMessage</span><br><span class="line"><span class="keyword">from</span> langchain.tools <span class="keyword">import</span> tool</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> loguru <span class="keyword">import</span> logger</span><br><span class="line"><span class="keyword">import</span> json</span><br><span class="line"><span class="keyword">from</span> dotenv <span class="keyword">import</span> load_dotenv</span><br><span class="line">load_dotenv(override=<span class="literal">True</span>)</span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_weather</span>(<span class="params">city: <span class="built_in">str</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    查询指定城市的当日天气</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        city: 城市名称</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">f&quot;<span class="subst">&#123;city&#125;</span> 今天天气不错&quot;</span></span><br><span class="line"></span><br><span class="line">tools = [get_weather]</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line">llm_with_tools = llm.bind_tools(tools=tools)</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    messages = state[<span class="string">&#x27;messages&#x27;</span>]</span><br><span class="line">    response = llm_with_tools.invoke(messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response]</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: MessagesState</span>) -&gt; Literal[&quot;node_tool&quot;, END]:</span></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&#x27;messages&#x27;</span>][-<span class="number">1</span>].tool_calls:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;node_tool&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line">global_cache = <span class="built_in">dict</span>()</span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">wrap_tool_call</span>(<span class="params">request, execute</span>):</span></span><br><span class="line">    tool_name = request.tool_call[<span class="string">&quot;name&quot;</span>]</span><br><span class="line">    tool_args = json.dumps(request.tool_call[<span class="string">&quot;args&quot;</span>])</span><br><span class="line">    tool_call_id = request.runtime.tool_call_id</span><br><span class="line"></span><br><span class="line">    cache_key = (tool_name, tool_args)</span><br><span class="line">    cache = global_cache.get(cache_key)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> cache:</span><br><span class="line">        logger.info(<span class="string">&quot;&#123;&#125; 调用命中缓存&quot;</span>, tool_name)</span><br><span class="line">        tool_msg = ToolMessage(</span><br><span class="line">            tool_call_id = tool_call_id,</span><br><span class="line">            content = cache</span><br><span class="line">        )</span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        tool_msg = execute(request)</span><br><span class="line">        logger.info(<span class="string">&quot;将 &#123;&#125; 的调用结果写入缓存&quot;</span>, tool_name)</span><br><span class="line">        global_cache[cache_key] = tool_msg.content</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> tool_msg</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=MessagesState)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_tool&quot;</span>, ToolNode(tools=tools, wrap_tool_call=wrap_tool_call))</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(<span class="string">&quot;node_llm&quot;</span>, router, path_map=[<span class="string">&quot;node_tool&quot;</span>, END])</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_tool&quot;</span>, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line">print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt; 第一次调用 - 北京 &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天北京天气如何？&quot;</span>)]&#125;)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res[<span class="string">&#x27;messages&#x27;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br><span class="line"></span><br><span class="line">print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt; 第二次调用 - 北京 &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天北京天气如何？&quot;</span>)]&#125;)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res[<span class="string">&#x27;messages&#x27;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br><span class="line"></span><br><span class="line">print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt; 第三次调用 - 杭州 &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(<span class="string">&quot;今天杭州天气如何？&quot;</span>)]&#125;)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> res[<span class="string">&#x27;messages&#x27;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<pre><code>---------------------------------------------------------------------------
+
+ValueError                                Traceback (most recent call last)
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langgraph\pregel\main.py:997, in Pregel._repr_mimebundle_(self, **kwargs)
+    993 def _repr_mimebundle_(self, **kwargs: Any) -&gt; dict[str, Any]:
+    994     &quot;&quot;&quot;Mime bundle used by Jupyter to display the graph&quot;&quot;&quot;
+    995     return &#123;
+    996         &quot;text/plain&quot;: repr(self),
+--&gt; 997         &quot;image/png&quot;: self.get_graph().draw_mermaid_png(),
+    998     &#125;
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph.py:695, in Graph.draw_mermaid_png(self, curve_style, node_colors, wrap_label_n_words, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, frontmatter_config, base_url, proxies)
+    685 from langchain_core.runnables.graph_mermaid import (  # noqa: PLC0415
+    686     draw_mermaid_png,
+    687 )
+    689 mermaid_syntax = self.draw_mermaid(
+    690     curve_style=curve_style,
+    691     node_colors=node_colors,
+    692     wrap_label_n_words=wrap_label_n_words,
+    693     frontmatter_config=frontmatter_config,
+    694 )
+--&gt; 695 return draw_mermaid_png(
+    696     mermaid_syntax=mermaid_syntax,
+    697     output_file_path=output_file_path,
+    698     draw_method=draw_method,
+    699     background_color=background_color,
+    700     padding=padding,
+    701     max_retries=max_retries,
+    702     retry_delay=retry_delay,
+    703     proxies=proxies,
+    704     base_url=base_url,
+    705 )
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:314, in draw_mermaid_png(mermaid_syntax, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, base_url, proxies)
+    308     img_bytes = asyncio.run(
+    309         _render_mermaid_using_pyppeteer(
+    310             mermaid_syntax, output_file_path, background_color, padding
+    311         )
+    312     )
+    313 elif draw_method == MermaidDrawMethod.API:
+--&gt; 314     img_bytes = _render_mermaid_using_api(
+    315         mermaid_syntax,
+    316         output_file_path=output_file_path,
+    317         background_color=background_color,
+    318         max_retries=max_retries,
+    319         retry_delay=retry_delay,
+    320         base_url=base_url,
+    321         proxies=proxies,
+    322     )
+    323 else:
+    324     supported_methods = &quot;, &quot;.join([m.value for m in MermaidDrawMethod])  # type: ignore[unreachable]
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:484, in _render_mermaid_using_api(mermaid_syntax, output_file_path, background_color, file_type, max_retries, retry_delay, proxies, base_url)
+    479     # For other status codes, fail immediately
+    480     msg = (
+    481         f&quot;Failed to reach &#123;base_url&#125; API while trying to render &quot;
+    482         f&quot;your graph. Status code: &#123;response.status_code&#125;.\n\n&quot;
+    483     ) + error_msg_suffix
+--&gt; 484     raise ValueError(msg)
+    486 except (requests.RequestException, requests.Timeout) as e:
+    487     if attempt &lt; max_retries:
+    488         # Exponential backoff with jitter
+
+
+ValueError: Failed to reach https://mermaid.ink API while trying to render your graph. Status code: 400.
+
+To resolve this issue:
+1. Check your internet connection and try again
+2. Try with higher retry settings: `draw_mermaid_png(..., max_retries=5, retry_delay=2.0)`
+3. Use the Pyppeteer rendering method which will render your graph locally in a browser: `draw_mermaid_png(..., draw_method=MermaidDrawMethod.PYPPETEER)`
+
+
+
+&lt;langgraph.graph.state.CompiledStateGraph at 0x1aa48867a40&gt;
+
+
+============================== -&gt; 第一次调用 - 北京 &lt;- ==============================
+
+
+[32m2026-12-13 01:11:34.487[0m | [1mINFO    [0m | [36m__main__[0m:[36mwrap_tool_call[0m:[36m65[0m - [1m将 get_weather 的调用结果写入缓存[0m
+
+
+================================[1m Human Message [0m=================================
+
+今天北京天气如何？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (6871dcf0-026a-49a9-8361-9bdc58ac44ba)
+ Call ID: 6871dcf0-026a-49a9-8361-9bdc58ac44ba
+  Args:
+    city: 北京
+=================================[1m Tool Message [0m=================================
+Name: get_weather
+
+北京 今天天气不错
+==================================[1m Ai Message [0m==================================
+
+今天北京的天气不错，适合外出活动。需要了解具体的温度或湿度情况吗？
+============================== -&gt; 第二次调用 - 北京 &lt;- ==============================
+
+
+[32m2026-12-13 01:12:20.136[0m | [1mINFO    [0m | [36m__main__[0m:[36mwrap_tool_call[0m:[36m58[0m - [1mget_weather 调用命中缓存[0m
+
+
+================================[1m Human Message [0m=================================
+
+今天北京天气如何？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (b8e29d88-8e3a-4fb2-8e14-b6bc335de216)
+ Call ID: b8e29d88-8e3a-4fb2-8e14-b6bc335de216
+  Args:
+    city: 北京
+=================================[1m Tool Message [0m=================================
+
+北京 今天天气不错
+==================================[1m Ai Message [0m==================================
+
+看起来今天北京是个好天气，适合外出活动。如果需要出门，记得做好防晒措施哦！
+============================== -&gt; 第三次调用 - 杭州 &lt;- ==============================
+
+
+[32m2026-12-13 01:13:20.647[0m | [1mINFO    [0m | [36m__main__[0m:[36mwrap_tool_call[0m:[36m65[0m - [1m将 get_weather 的调用结果写入缓存[0m
+
+
+================================[1m Human Message [0m=================================
+
+今天杭州天气如何？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (45fda77e-e860-45c6-b981-2795eaa4c2b8)
+ Call ID: 45fda77e-e860-45c6-b981-2795eaa4c2b8
+  Args:
+    city: 杭州
+=================================[1m Tool Message [0m=================================
+Name: get_weather
+
+杭州 今天天气不错
+==================================[1m Ai Message [0m==================================
+
+杭州今天天气不错，适合外出活动，记得根据实际情况做好防晒或保暖哦！</code></pre>
+
+            <div class="post-copyright">
+    <div class="content">
+        <p>最后更新： 2026年12月17日 02:51</p>
+<!--        <p>原始链接： <a class="post-url" href="/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/" title="【LangGraph】LangGraph的工具调用">https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/</a></p>-->
+        <footer>
+            <a href="https://WiSiW.github.io.git">
+                <img src="/images/logo.png" alt="wsw">
+                wsw
+            </a>
+        </footer>
+    </div>
+</div>
+
+      
+        
+            
+
+        
+    </div>
+    <footer class="article-footer">
+        
+        
+<div class="post-share">
+    <a href="javascript:;" id="share-sub" class="post-share-fab">
+        <i class="fa fa-share-alt"></i>
+    </a>
+    <div class="post-share-list" id="share-list">
+        <ul class="share-icons">
+          <li>
+            <a class="weibo share-sns" target="_blank" href="http://service.weibo.com/share/share.php?url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/&title=《【LangGraph】LangGraph的工具调用》 — 韦绍炜的博客&pic=https://WiSiW.github.io.gitimages/logo.png" data-title="微博">
+              <i class="fa fa-weibo"></i>
+            </a>
+          </li>
+          <li>
+            <a class="weixin share-sns" id="wxFab" href="javascript:;" data-title="微信">
+              <i class="fa fa-weixin"></i>
+            </a>
+          </li>
+          <li>
+            <a class="qq share-sns" target="_blank" href="http://connect.qq.com/widget/shareqq/index.html?url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/&title=《【LangGraph】LangGraph的工具调用》 — 韦绍炜的博客&source=" data-title="QQ">
+              <i class="fa fa-qq"></i>
+            </a>
+          </li>
+          <li>
+            <a class="facebook share-sns" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/" data-title="Facebook">
+              <i class="fa fa-facebook"></i>
+            </a>
+          </li>
+          <li>
+            <a class="twitter share-sns" target="_blank" href="https://twitter.com/intent/tweet?text=《【LangGraph】LangGraph的工具调用》 — 韦绍炜的博客&url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/&via=https://WiSiW.github.io.git" data-title="Twitter">
+              <i class="fa fa-twitter"></i>
+            </a>
+          </li>
+          <li>
+            <a class="google share-sns" target="_blank" href="https://plus.google.com/share?url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7/" data-title="Google+">
+              <i class="fa fa-google-plus"></i>
+            </a>
+          </li>
+        </ul>
+     </div>
+</div>
+<div class="post-modal wx-share" id="wxShare">
+    <a class="close" href="javascript:;" id="wxShare-close">×</a>
+    <p>扫一扫，分享到微信</p>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPYAAAD2CAAAAADAeSUUAAADI0lEQVR42u3ay26rUAwF0Pz/T+dOe1Ul3dumUjhdjCIEgWUGlh+PR3w8vxzfz3w9//2u9verf07OXHxgY2Nj34T9fHu0j3wfgjZA788kH+Plc7GxsbGPY2/ST55INtckz03uxcbGxsZOAHlSef/qSdrDxsbGxp4lsJy9T1d5OYSNjY39l9l5UmmbO21TadbV/8VeGjY2NvbHs9s088m/f2W+jY2Njf3B7Gd5tIPYvIzJr5m1q/67FxsbG/sgdjt8bQuSWQmRDxtW74+NjY19BHu2QNOuXc4GD/tloJd3YWNjYx/EbmFtUtmkqDyVtqULNjY29knsvE2TFx6bUmHTkCrKJGxsbOyj2e2cNC9v3gd3NsqdLRhhY2Njn8TOE1LbjWmTUB6gWRp75DHDxsbGvhW7bdAkaaMd5W7eYVggYWNjYx/Enr1uPlLNh7VtIXFBssTGxsY+iN22aTZFy2zpp31W2/DCxsbGvi87b9+0raW20b9pb7XBxcbGxj6PvVmRTMK0Gdm2vf0osWFjY2MfxJ4llf2wtl0Gyp+OjY2N/dfYm8STlwGbce9sbaiYb2NjY2PfnD1bqWyXI/cp56qxwSP/C2xsbOyD2G05cdX4oV3ZycsYbGxs7PPYs6bStQPjdpmy/efoO2NjY2Pflr1ZvsynEJuBQduualtg2NjY2Hdnt68+S2Cz5Zu8pXXBfBsbGxv75uzihnjVpl3Hme0c5SkNGxsb+zx2O2Sd8fYNoHY96IegYGNjYx/Hnq3ItMXGtYs+eQOr/jLY2NjYt2Lvl3VyQLEQuQhN8WGwsbGxj2ZvhgSbMqNdHlq9MzY2NvZx7PaP9uBZorqsWMLGxsY+jt0mgLaRlC93Jsfs+pd5GxsbG/u27Gd5zBZ62oWb9n3a89jY2NgnsWcJIB8AbHhtwZMHFBsbG/s8djuszcF5ONrm1GYUjY2NjX0qezMYmDWkZiOBPAP/cA02Njb2n2cnhcEslLP6KUmE2NjY2NizBDYrJ/KgDAOHjY2NfRw7f6328bOxQR6O4ZoRNjY29kHsdtlx0/Rvw3rV1Ho138bGxsb+XPY/k2FpBPC03ksAAAAASUVORK5CYII=" alt="微信分享二维码">
+</div>
+
+<div class="mask"></div>
+
+        
+        <ul class="article-footer-menu">
+            
+            
+  <li class="article-footer-tags">
+    <i class="fa fa-tags"></i>
+      
+    <a href="/tags/LangGraph/" class="color5">LangGraph</a>
+      
+    <a href="/tags/工具调用/" class="color5">工具调用</a>
+      
+  </li>
+
+        </ul>
+        
+    </footer>
+  </div>
+</article>
+
+
+    <aside class="post-toc-pos post-toc-top" id="post-toc">
+        <nav class="post-toc-wrap">
+            <ol class="post-toc"><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8"><span class="post-toc-text">【LangGraph】LangGraph的工具调用</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-1-%E5%B7%A5%E5%85%B7%E8%8A%82%E7%82%B9%E7%9A%84"><span class="post-toc-text">1.1 工具节点的</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E6%89%8B%E5%8A%A8%E5%A4%84%E7%90%86%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8"><span class="post-toc-text">手动处理工具调用</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E7%94%A8ToolNode%E5%A4%84%E7%90%86%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8"><span class="post-toc-text">用ToolNode处理工具调用</span></a></li></ol></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-2-%E8%BF%9B%E9%98%B6%E7%94%A8%E6%B3%95"><span class="post-toc-text">1.2 进阶用法</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#ToolRunTime"><span class="post-toc-text">ToolRunTime</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E5%9C%A8%E5%B7%A5%E5%85%B7%E4%B8%AD%E6%9B%B4%E6%96%B0%E7%8A%B6%E6%80%81"><span class="post-toc-text">在工具中更新状态</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E5%B7%A5%E5%85%B7%E8%8A%82%E7%82%B9%E6%89%A7%E8%A1%8C%E4%B8%8E%E5%AE%B9%E9%94%99%E6%9C%BA%E5%88%B6"><span class="post-toc-text">工具节点执行与容错机制</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#%E9%87%8D%E8%AF%95%E6%9C%BA%E5%88%B6"><span class="post-toc-text">重试机制</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#%E7%BC%93%E5%AD%98%E6%9C%BA%E5%88%B6"><span class="post-toc-text">缓存机制</span></a></li></ol></li></ol></li></ol></li></ol>
+        </nav>
+    </aside>
+    
+
+<nav id="article-nav">
+  
+    <a href="/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E4%B8%AD%E6%96%AD/" id="article-nav-newer" class="article-nav-link-wrap">
+
+      <span class="article-nav-title">
+        <i class="fa fa-hand-o-left" aria-hidden="true"></i>
+        
+          【LangGraph】LangGraph的中断
+        
+      </span>
+    </a>
+  
+  
+    <a href="/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" id="article-nav-older" class="article-nav-link-wrap">
+      <span class="article-nav-title">【LangGraph】LangGraph的项目部署</span>
+      <i class="fa fa-hand-o-right" aria-hidden="true"></i>
+    </a>
+  
+</nav>
+
+
+
+    
+
+</section>
+        
+      </div>
+      <footer id="footer">
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      
+<p>
+    <span id="busuanzi_container_site_uv" style='display:none'>
+        总访客数：<span id="busuanzi_value_site_uv"></span>
+    </span>
+    <span id="busuanzi_container_site_pv" style='display:none'>
+        总访问量：<span id="busuanzi_value_site_pv"></span>
+    </span>
+</p>
+
+
+      <p>
+        Powered by  <a href="http://hexo.io/" target="_blank">Hexo</a>
+        Theme <a href="//github.com/wongminho/hexo-theme-miho" target="_blank">MiHo</a>
+      &copy; 2026 wsw<br>
+      </p>
+    </div>
+  </div>
+</footer>
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="//cdn.bootcss.com/jquery/3.2.1/jquery.min.js"></script>
+<script>
+  var mihoConfig = {
+      root: "https://WiSiW.github.io.git",
+      animate: true,
+      isHome: false,
+      share: true,
+      reward: 0
+  }
+</script>
+<div class="sidebar">
+    <div id="sidebar-search" title="Search">
+        <i class="fa fa-search"></i>
+    </div>
+    <div id="sidebar-category" title="Categories">
+        <i class="fa fa-book"></i>
+    </div>
+    <div id="sidebar-tag" title="Tags">
+        <i class="fa fa-tags"></i>
+    </div>
+    <div id="sidebar-top">
+        <span class="sidebar-top-icon"><i class="fa fa-angle-up"></i></span>
+    </div>
+</div>
+<div class="sidebar-menu-box" id="sidebar-menu-box">
+    <div class="sidebar-menu-box-container">
+        <div id="sidebar-menu-box-categories">
+            <a class="category-link" href="/categories/Angular/">Angular</a><a class="category-link" href="/categories/React/">React</a><a class="category-link" href="/categories/Vue/">Vue</a><a class="category-link" href="/categories/axios/">axios</a><a class="category-link" href="/categories/cli/">cli</a><a class="category-link" href="/categories/react/">react</a><a class="category-link" href="/categories/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/">代码工具</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF/">前端</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/">前端架构</a><a class="category-link" href="/categories/%E5%90%8E%E7%AB%AF/">后端</a><a class="category-link" href="/categories/%E5%BE%AE%E6%9C%8D%E5%8A%A1/">微服务</a>
+        </div>
+        <div id="sidebar-menu-box-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 14.62px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Dify/" style="font-size: 10px;">Dify</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 12.31px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Langchain/" style="font-size: 10px;">Langchain</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/MySQL/" style="font-size: 10px;">MySQL</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">基本使用</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+    <a href="javascript:;" class="sidebar-menu-box-close">&times;</a>
+</div>
+<div class="mobile-header-menu-nav" id="mobile-header-menu-nav">
+    <div class="mobile-header-menu-container">
+        <span class="title">Menus</span>
+        <ul class="mobile-header-menu-navbar">
+            
+            <li>
+                <a  href="/">
+                    <i class="fa fa-home"></i><span>Home</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/archives">
+                    <i class="fa fa-archive"></i><span>Archives</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/about">
+                    <i class="fa fa-user"></i><span>About</span>
+                </a>
+            </li>
+            
+        </ul>
+    </div>
+    <div class="mobile-header-tag-container">
+        <span class="title">Tags</span>
+        <div id="mobile-header-container-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 14.62px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Dify/" style="font-size: 10px;">Dify</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 12.31px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Langchain/" style="font-size: 10px;">Langchain</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/MySQL/" style="font-size: 10px;">MySQL</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">基本使用</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+</div>
+<div class="search-wrap">
+    <span class="search-close">&times;</span>
+        <a href="javascript:;" class="header-icon waves-effect waves-circle waves-light" id="back">
+            <i class="icon icon-lg icon-chevron-left"></i>
+        </a>
+        <input class="search-field" placeholder="Search..." id="keywords">
+        <a id="search-submit" href="javascript:;">
+            <i class="fa fa-search"></i>
+        </a>
+    <div class="search-container" id="search-container">
+        <ul class="search-result" id="search-result">
+        </ul>
+    </div>
+</div>
+
+<div id="search-tpl">
+    <li class="search-result-item">
+        <a href="{url}" class="search-item-li">
+            <span class="search-item-li-title" title="{title}">{title}</span>
+        </a>
+    </li>
+</div>
+
+<script src="/js/search.js"></script>
+
+
+<script src="/js/main.js"></script>
+
+
+
+  <script src="//cdn.bootcss.com/particles.js/2.0.0/particles.min.js"></script>
+  <div id="particles"></div>
+  
+<script src="/js/particles.js"></script>
+
+
+
+
+
+
+
+
+  
+<link rel="stylesheet" href="//cdn.bootcss.com/animate.css/3.5.0/animate.min.css">
+
+  <script src="//cdn.bootcss.com/scrollReveal.js/3.0.5/scrollreveal.js"></script>
+  
+<script src="/js/animate.js"></script>
+
+
+
+  
+<script src="/js/pop-img.js"></script>
+
+  <script>
+     $(".article-entry p img").popImg();
+  </script>
+
+  </div>
+</body>
+</html>

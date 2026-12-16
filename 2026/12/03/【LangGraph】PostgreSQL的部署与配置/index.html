@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>【LangGraph】PostgreSQL的部署与配置 | 韦绍炜的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  
+    <meta name="keywords" content="wsw's Blog" />
+  
+  <meta name="description" content="【LangGraph】PostgreSQL的部署与配置1. PostgreSQL简介1.1. 什么是PostgreSQLPostgreSQL（简称 PG）是一款开源的关系型数据库管理系统（RDBMS），诞生于1996年，至今已有近30年的发展历史。它以稳定性、可靠性、ACID事务支持和强大的扩展能力**著称，是目前生产环境中使用最广泛的开源关系型数据库之一。 PostgreSQL 的主要特点包括：">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【LangGraph】PostgreSQL的部署与配置">
+<meta property="og:url" content="https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/index.html">
+<meta property="og:site_name" content="韦绍炜的博客">
+<meta property="og:description" content="【LangGraph】PostgreSQL的部署与配置1. PostgreSQL简介1.1. 什么是PostgreSQLPostgreSQL（简称 PG）是一款开源的关系型数据库管理系统（RDBMS），诞生于1996年，至今已有近30年的发展历史。它以稳定性、可靠性、ACID事务支持和强大的扩展能力**著称，是目前生产环境中使用最广泛的开源关系型数据库之一。 PostgreSQL 的主要特点包括：">
+<meta property="og:locale">
+<meta property="article:published_time" content="2026-12-03T03:44:05.000Z">
+<meta property="article:modified_time" content="2026-12-16T14:46:56.721Z">
+<meta property="article:author" content="wsw">
+<meta property="article:tag" content="LangGraph">
+<meta property="article:tag" content="PostgreSQL">
+<meta name="twitter:card" content="summary">
+  
+  
+    <link rel="icon" href="/favicon.ico">
+  
+  <link href="//cdn.bootcss.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<script src="/js/pace.min.js"></script>
+
+  
+
+  
+  
+
+<meta name="generator" content="Hexo 5.3.0"></head>
+
+<body>
+  <div id="container">
+      <header id="header">
+    <div id="banner"></div>
+    <div id="header-outer">
+        <div id="header-menu" class="header-menu-pos animated">
+            <div class="header-menu-container">
+                <a href="/" class="left">
+                    <span class="site-title">wsw&#39;s Blog</span>
+                </a>
+                <nav id="header-menu-nav" class="right">
+                    
+                    <a  href="/">
+                        <i class="fa fa-home"></i>
+                        <span>Home</span>
+                    </a>
+                    
+                    <a  href="/archives">
+                        <i class="fa fa-archive"></i>
+                        <span>Archives</span>
+                    </a>
+                    
+                    <a  href="/about">
+                        <i class="fa fa-user"></i>
+                        <span>About</span>
+                    </a>
+                    
+                </nav>
+                <a class="mobile-header-menu-button">
+                    <i class="fa fa-bars"></i>
+                </a>
+            </div>
+        </div>
+        <div id="header-row">
+            <div id="logo">
+                <a href="/">
+                    <img src="/images/logo.png" alt="logo">
+                </a>
+            </div>
+            <div class="header-info">
+                <div id="header-title">
+                    
+                    <h2>
+                        wsw&#39;s Blog
+                    </h2>
+                    
+                </div>
+                <div id="header-description">
+                    
+                    <h3>
+                        人生路远,怎能不给自己找点乐子呢
+                    </h3>
+                    
+                </div>
+            </div>
+            <nav class="header-nav">
+                <div class="social">
+                    
+                        <a title="MinHow" target="_blank" href="http://blog.wswei.cn">
+                            <i class="fa fa-home fa-2x"></i></a>
+                    
+                        <a title="Github" target="_blank" href="https://github.com/WiSiW">
+                            <i class="fa fa-github fa-2x"></i></a>
+                    
+                </div>
+            </nav>
+        </div>
+    </div>
+</header>
+      <div class="outer">
+        <section id="main" class="body-wrap"><article id="post-【LangGraph】PostgreSQL的部署与配置" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+      <header class="article-header">
+        
+  
+    <h1 class="post-title" itemprop="name">
+      【LangGraph】PostgreSQL的部署与配置
+    </h1>
+    <div class="post-title-bar">
+      <ul>
+          
+        <li>
+          <i class="fa fa-calendar"></i>  2026-12-03
+        </li>
+        <li>
+          <i class="fa fa-eye"></i>
+          <span id="busuanzi_value_page_pv"></span>
+        </li>
+      </ul>
+    </div>
+  
+
+          
+      </header>
+    
+    <div class="article-entry post-content" itemprop="articleBody">
+      
+            
+            <h1 id="【LangGraph】PostgreSQL的部署与配置"><a href="#【LangGraph】PostgreSQL的部署与配置" class="headerlink" title="【LangGraph】PostgreSQL的部署与配置"></a>【LangGraph】PostgreSQL的部署与配置</h1><h2 id="1-PostgreSQL简介"><a href="#1-PostgreSQL简介" class="headerlink" title="1. PostgreSQL简介"></a>1. PostgreSQL简介</h2><h3 id="1-1-什么是PostgreSQL"><a href="#1-1-什么是PostgreSQL" class="headerlink" title="1.1. 什么是PostgreSQL"></a>1.1. 什么是PostgreSQL</h3><p><code>PostgreSQL</code>（简称 <code>PG</code>）是一款开源的<strong>关系型数据库管理系统（<code>RDBMS</code>）</strong>，诞生于1996年，至今已有近30年的发展历史。它以稳定性、可靠性、<code>ACID</code>事务支持<strong>和</strong>强大的扩展能力**著称，是目前生产环境中使用最广泛的开源关系型数据库之一。</p>
+<p><code>PostgreSQL</code> 的主要特点包括：</p>
+<ul>
+<li><code>ACID</code>事务：完整支持原子性（<code>Atomicity</code>）、一致性（<code>Consistency</code>）、隔离性（<code>Isolation</code>）、持久性（<code>Durability</code>），确保数据操作的可靠性；</li>
+<li>丰富的数据类型：不仅支持传统的整数、浮点数、字符串，还原生支持 <code>JSON</code>/<code>JSONB</code>、数组、范围类型等，使其可以同时承担”关系型”和”文档型”数据库的角色；</li>
+<li>可扩展性：支持自定义数据类型、函数、索引类型，拥有丰富的扩展生态；</li>
+<li>跨平台：支持 <code>Windows</code>、<code>Linux</code>、<code>macOS</code> 等主流操作系统。</li>
+</ul>
+<p>在 <code>LangGraph</code> 的上下文中，<code>PostgreSQL</code> 主要被用作<strong>检查点（<code>Checkpoint</code>）的持久化后端</strong>，同时也支持作为<strong>长期记忆存储</strong>使用。</p>
+<h3 id="1-2-为什么LangGraph需要PostgreSQL"><a href="#1-2-为什么LangGraph需要PostgreSQL" class="headerlink" title="1.2. 为什么LangGraph需要PostgreSQL"></a>1.2. 为什么LangGraph需要PostgreSQL</h3><p>检查点后端的对比：</p>
+<table>
+<thead>
+<tr>
+<th>后端</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>InMemorySaver</code></td>
+<td>学习、调试、本地实验；进程结束数据丢失</td>
+</tr>
+<tr>
+<td><code>SQLite</code></td>
+<td>轻量级本地持久化；单进程场景</td>
+</tr>
+<tr>
+<td><code>PostgreSQL</code></td>
+<td>生产环境；跨进程、跨服务共享状态</td>
+</tr>
+<tr>
+<td><code>MongoDB</code></td>
+<td>生产环境；偏好文档模型</td>
+</tr>
+<tr>
+<td><code>Redis</code></td>
+<td>生产环境；高吞吐、低延迟缓存场景</td>
+</tr>
+</tbody></table>
+<p><code>InMemorySaver</code> 将检查点保存在当前 <code>Python</code> 进程的内存中。每次重启程序，内存中的数据就会丢失——这对于需要跨多次调用记住对话历史的多轮对话场景显然是不够的。</p>
+<p><code>PostgresSaver</code> 则将检查点写入 <code>PostgreSQL</code> 数据库。与程序进程的生命周期解耦：</p>
+<ul>
+<li>多次运行同一个 <code>thread_id</code> 的对话，历史消息会持续累积；</li>
+<li>重启 <code>Python</code> 程序后，只要数据库中的记录还在，历史检查点就能被恢复；</li>
+<li>多个 <code>Python</code> 进程可以共享同一个 <code>PostgreSQL</code> 实例，实现跨进程的状态共享。</li>
+</ul>
+<p><code>PostgresSaver</code> 来自 <code>langgraph-checkpoint-postgres</code> 包，本节附录将完整介绍如何部署和配置它所需的 <code>PostgreSQL</code> 环境。</p>
+<h3 id="1-3-本文使用的连接信息"><a href="#1-3-本文使用的连接信息" class="headerlink" title="1.3. 本文使用的连接信息"></a>1.3. 本文使用的连接信息</h3><p>为与 <strong>6.2.4节</strong> 的代码保持一致，本附录统一使用以下连接信息：</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Host</code></td>
+<td><code>localhost</code></td>
+</tr>
+<tr>
+<td><code>Port</code></td>
+<td><code>5432</code>（<code>PostgreSQL</code> 默认端口）</td>
+</tr>
+<tr>
+<td><code>Database</code></td>
+<td><code>langgraph_db</code></td>
+</tr>
+<tr>
+<td><code>User</code></td>
+<td><code>langgraph_user</code></td>
+</tr>
+<tr>
+<td><code>Password</code></td>
+<td><code>123456</code></td>
+</tr>
+<tr>
+<td><code>SSL Mode</code></td>
+<td><code>disable</code>（本地开发环境关闭 SSL）</td>
+</tr>
+<tr>
+<td>连接URL</td>
+<td><code>postgresql://langgraph_user:123456@localhost:5432/langgraph_db?sslmode=disable</code></td>
+</tr>
+</tbody></table>
+<p><strong>注意</strong>：这里的 <code>sslmode=disable</code> 表示关闭 <code>SSL</code> 连接，仅适用于本地开发和测试环境。生产环境中建议启用 <code>SSL</code>* 并修改为强密码。</p>
+<h2 id="2-PostgreSQL的安装与部署"><a href="#2-PostgreSQL的安装与部署" class="headerlink" title="2. PostgreSQL的安装与部署"></a>2. PostgreSQL的安装与部署</h2><p>本节介绍两种安装方式：<code>Docker</code> 部署（推荐，简单快速）和 <code>Windows</code> 直接安装（无需额外安装 <code>Docker</code>）。</p>
+<h3 id="2-1-方式一：使用Docker部署（推荐）"><a href="#2-1-方式一：使用Docker部署（推荐）" class="headerlink" title="2.1. 方式一：使用Docker部署（推荐）"></a>2.1. 方式一：使用Docker部署（推荐）</h3><p><code>Docker</code> 部署的优势在于：无需修改系统环境，安装卸载干净，版本切换方便，一条命令即可启动。</p>
+<blockquote>
+<p>如果你还没有安装 <code>Docker</code>，请先访问 <a target="_blank" rel="noopener" href="https://www.docker.com/products/docker-desktop/">Docker Desktop for Windows</a>下载并安装。安装完成后确保 <code>Docker Engine</code> 处于运行状态（桌面右下角 <code>Docker</code> 图标为绿色）。</p>
+</blockquote>
+<h4 id="2-1-1-拉取PostgreSQL镜像"><a href="#2-1-1-拉取PostgreSQL镜像" class="headerlink" title="2.1.1. 拉取PostgreSQL镜像"></a>2.1.1. 拉取PostgreSQL镜像</h4><p>打开 <code>PowerShell</code> 或 <code>CMD</code> 终端，执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker pull postgres:16</span><br></pre></td></tr></table></figure>
+<p>这里选择 <code>PostgreSQL 16</code> 版本，是当前最新的稳定大版本，与 <code>langgraph-checkpoint-postgres==3.0.5</code> 兼容。</p>
+<p>拉取完成后，可通过以下命令查看本地已有的镜像：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker images | findstr postgres</span><br></pre></td></tr></table></figure>
+<h4 id="2-1-2-运行PostgreSQL容器"><a href="#2-1-2-运行PostgreSQL容器" class="headerlink" title="2.1.2. 运行PostgreSQL容器"></a>2.1.2. 运行PostgreSQL容器</h4><p>执行以下命令启动容器：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">docker run -d `</span><br><span class="line">  --name langgraph-postgres `</span><br><span class="line">  -e POSTGRES_DB=langgraph_db `</span><br><span class="line">  -e POSTGRES_USER=langgraph_user `</span><br><span class="line">  -e POSTGRES_PASSWORD=123456 `</span><br><span class="line">  -p 5432:5432 `</span><br><span class="line">  postgres:16</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p>Windows <code>CMD</code> 用户注意：上述换行使用了 <code>PowerShell</code> 的反引号 <code>`</code>。如果在 <code>CMD</code> 中执行，需要将 <code>`</code> 替换为 <code>^</code>，或写成一整行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run -d --name langgraph-postgres -e POSTGRES_DB=langgraph_db -e POSTGRES_USER=langgraph_user -e POSTGRES_PASSWORD=123456 -p 5432:5432 postgres:16</span><br></pre></td></tr></table></figure>
+<p>各参数含义：</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-d</code></td>
+<td>后台运行（<code>daemon</code> 模式），终端关闭后容器不会停止</td>
+</tr>
+<tr>
+<td><code>--name langgraph-postgres</code></td>
+<td>容器名称，方便后续管理</td>
+</tr>
+<tr>
+<td><code>-e POSTGRES_DB=langgraph_db</code></td>
+<td>创建容器时自动创建名为 <code>langgraph_db</code> 的数据库</td>
+</tr>
+<tr>
+<td><code>-e POSTGRES_USER=langgraph_user</code></td>
+<td>自动创建用户 <code>langgraph_user</code></td>
+</tr>
+<tr>
+<td><code>-e POSTGRES_PASSWORD=123456</code></td>
+<td>设置该用户的密码为 <code>123456</code></td>
+</tr>
+<tr>
+<td><code>-p 5432:5432</code></td>
+<td>将容器的 5432 端口映射到宿主机的 5432 端口</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>注意：通过环境变量自动创建的数据库和用户，其权限已自动配置好，无需再手动授权。如果使用手动安装方式，则需要额外执行授权步骤（见 <strong>3.2节</strong>）。</p>
+</blockquote>
+<h4 id="2-1-3-验证容器运行状态"><a href="#2-1-3-验证容器运行状态" class="headerlink" title="2.1.3. 验证容器运行状态"></a>2.1.3. 验证容器运行状态</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看正在运行的容器</span></span><br><span class="line">docker ps</span><br><span class="line"></span><br><span class="line"><span class="comment"># 如果看不到 langgraph-postgres，查看所有容器（包括已停止的）</span></span><br><span class="line">docker ps -a</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看容器日志</span></span><br><span class="line">docker logs langgraph-postgres</span><br></pre></td></tr></table></figure>
+<p>如果容器没有运行，可以通过以下命令启动：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker start langgraph-postgres</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p>常用容器管理命令：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">docker stop langgraph-postgres    <span class="comment"># 停止容器</span></span><br><span class="line">docker start langgraph-postgres   <span class="comment"># 启动容器</span></span><br><span class="line">docker restart langgraph-postgres <span class="comment"># 重启容器</span></span><br><span class="line">docker rm langgraph-postgres      <span class="comment"># 删除容器（需要先停止）</span></span><br></pre></td></tr></table></figure>
+</blockquote>
+<h4 id="2-1-4-Docker-Compose方式（可选）"><a href="#2-1-4-Docker-Compose方式（可选）" class="headerlink" title="2.1.4. Docker Compose方式（可选）"></a>2.1.4. Docker Compose方式（可选）</h4><p>如果更习惯使用 <code>Docker Compose</code> 管理容器，可以创建 <code>docker-compose.yml</code> 文件：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">version:</span> <span class="string">&#x27;3.8&#x27;</span></span><br><span class="line"><span class="attr">services:</span></span><br><span class="line">  <span class="attr">postgres:</span></span><br><span class="line">    <span class="attr">image:</span> <span class="string">postgres:16</span></span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">langgraph-postgres</span></span><br><span class="line">    <span class="attr">environment:</span></span><br><span class="line">      <span class="attr">POSTGRES_DB:</span> <span class="string">langgraph_db</span></span><br><span class="line">      <span class="attr">POSTGRES_USER:</span> <span class="string">langgraph_user</span></span><br><span class="line">      <span class="attr">POSTGRES_PASSWORD:</span> <span class="number">123456</span></span><br><span class="line">    <span class="attr">ports:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">“5432:5432”</span></span><br><span class="line">    <span class="attr">volumes:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">pgdata:/var/lib/postgresql/data</span>  <span class="comment"># 持久化数据，容器删除后数据不丢失</span></span><br><span class="line"></span><br><span class="line"><span class="attr">volumes:</span></span><br><span class="line">  <span class="attr">pgdata:</span></span><br></pre></td></tr></table></figure>
+<p>然后在 <code>docker-compose.yml</code> 所在目录执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker compose up -d</span><br></pre></td></tr></table></figure>
+<p><code>volumes</code> 配置将数据库文件映射到宿主机，<strong>即使容器被删除，数据也不会丢失</strong>——这对于保存检查点数据非常重要。</p>
+<h3 id="2-2-方式二：Windows直接安装"><a href="#2-2-方式二：Windows直接安装" class="headerlink" title="2.2. 方式二：Windows直接安装"></a>2.2. 方式二：Windows直接安装</h3><p>如果你不想安装 <code>Docker</code>，也可以直接在 <code>Windows</code> 上安装 <code>PostgreSQL</code>。</p>
+<h4 id="2-2-1-下载安装包"><a href="#2-2-1-下载安装包" class="headerlink" title="2.2.1. 下载安装包"></a>2.2.1. 下载安装包</h4><p>访问 <a target="_blank" rel="noopener" href="https://www.postgresql.org/download/windows/">PostgreSQL Windows 官方下载页</a>，或直接访问 <a target="_blank" rel="noopener" href="https://www.enterprisedb.com/downloads/postgres-postgresql-downloads">EDB安装包下载页</a>，选择 <code>PostgreSQL 16.x</code> 版本、<code>Windows x86-64</code> 架构的安装包下载。</p>
+<blockquote>
+<p>建议下载带有 <code>pgAdmin</code>（图形化管理工具）的完整安装包。</p>
+</blockquote>
+<h4 id="2-2-2-安装步骤"><a href="#2-2-2-安装步骤" class="headerlink" title="2.2.2. 安装步骤"></a>2.2.2. 安装步骤</h4><ol>
+<li>运行安装程序：双击下载的 <code>.exe</code> 文件，点击 <code>Next</code>；</li>
+<li>选择安装目录：建议保持默认路径 <code>C:\Program Files\PostgreSQL\16\</code>；</li>
+<li>选择安装组件：勾选 <code>PostgreSQL Server</code>、<code>pgAdmin 4</code>（可选）、<code>Command Line Tools</code>（必选，需要 <code>psql</code> 命令行工具）；</li>
+<li>设置超级用户密码：安装程序会要求为 <code>postgres</code> 超级用户设置密码（记好这个密码）；</li>
+<li>设置端口：保持默认 <code>5432</code>；</li>
+<li>选择区域设置：保持默认 <code>Default locale</code>；</li>
+<li>安装：等待进度条完成。</li>
+</ol>
+<h4 id="2-2-3-验证安装"><a href="#2-2-3-验证安装" class="headerlink" title="2.2.3. 验证安装"></a>2.2.3. 验证安装</h4><p>安装完成后，打开 <code>CMD</code> 或 <code>PowerShell</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 检查 psql 是否可用</span></span><br><span class="line">psql --version</span><br><span class="line"></span><br><span class="line"><span class="comment"># 使用超级用户连接数据库</span></span><br><span class="line">psql -h localhost -p 5432 -U postgres</span><br></pre></td></tr></table></figure>
+<p>输入安装时设置的 <code>postgres</code> 密码，如果能进入 <code>psql</code> 交互界面（显示 <code>postgres=#</code> 提示符），说明安装成功。</p>
+<h4 id="2-2-4-Windows服务管理"><a href="#2-2-4-Windows服务管理" class="headerlink" title="2.2.4. Windows服务管理"></a>2.2.4. Windows服务管理</h4><p><code>PostgreSQL</code> 安装后会自动注册为 <code>Windows</code> 服务（服务名：<code>postgresql-x64-16</code>），默认开机自启。</p>
+<p>常用服务管理操作：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看服务状态（PowerShell）</span></span><br><span class="line">Get-Service postgresql-x64-16</span><br><span class="line"></span><br><span class="line"><span class="comment"># 手动启动服务</span></span><br><span class="line">net start postgresql-x64-16</span><br><span class="line"></span><br><span class="line"><span class="comment"># 手动停止服务</span></span><br><span class="line">net stop postgresql-x64-16</span><br></pre></td></tr></table></figure>
+<p>也可以通过 <code>services.msc</code>（服务管理器）图形界面管理。</p>
+<h3 id="2-3-安装Python依赖"><a href="#2-3-安装Python依赖" class="headerlink" title="2.3. 安装Python依赖"></a>2.3. 安装Python依赖</h3><p>无论选择哪一种安装方式，都需要安装 <code>Python</code> 侧的依赖包：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pip install langgraph-checkpoint-postgres==3.0.5</span><br><span class="line">pip install psycopg[binary]</span><br></pre></td></tr></table></figure>
+<table>
+<thead>
+<tr>
+<th>包名</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>langgraph-checkpoint-postgres</code></td>
+<td><code>LangGraph</code> 的 <code>PostgreSQL</code> 检查点后端，提供 <code>PostgresSaver</code></td>
+</tr>
+<tr>
+<td><code>psycopg[binary]</code></td>
+<td><code>Python</code> 的 <code>PostgreSQL</code> 驱动，负责底层数据库通信</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><code>langgraph-checkpoint-postgres</code> 内部依赖 <code>psycopg</code>，但建议显式安装以确保版本正确。<code>[binary]</code> 后缀表示安装包含预编译二进制文件的版本，避免从源码编译的麻烦。</p>
+</blockquote>
+<h2 id="3-PostgreSQL基本操作"><a href="#3-PostgreSQL基本操作" class="headerlink" title="3. PostgreSQL基本操作"></a>3. PostgreSQL基本操作</h2><p>本节介绍 <code>PostgreSQL</code> 的常用操作。掌握这些内容有助于理解 <code>PostgresSaver</code> 在数据库中做了什么，也方便日常排查问题。</p>
+<h3 id="3-1-连接PostgreSQL"><a href="#3-1-连接PostgreSQL" class="headerlink" title="3.1. 连接PostgreSQL"></a>3.1. 连接PostgreSQL</h3><h4 id="3-1-1-使用psql命令行工具"><a href="#3-1-1-使用psql命令行工具" class="headerlink" title="3.1.1. 使用psql命令行工具"></a>3.1.1. 使用psql命令行工具</h4><p><code>psql</code> 是 <code>PostgreSQL</code> 自带的命令行客户端。</p>
+<p>连接命令格式：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">psql -h &lt;主机&gt; -p &lt;端口&gt; -U &lt;用户名&gt; -d &lt;数据库名&gt;</span><br></pre></td></tr></table></figure>
+<p>对应本附录的连接信息：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">psql -h localhost -p 5432 -U langgraph_user -d langgraph_db</span><br><span class="line"><span class="comment"># 输入密码: 123456</span></span><br></pre></td></tr></table></figure>
+<p>连接成功后，终端提示符变为 <code>langgraph_db=&gt;</code>，可以输入 <code>SQL</code> 命令。</p>
+<blockquote>
+<p>Docker 用户：如果主机上没有安装 <code>psql</code>，可以直接进入容器内执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">exec</span> -it langgraph-postgres psql -U langgraph_user -d langgraph_db</span><br></pre></td></tr></table></figure>
+<p>常用 <code>psql</code> 元命令：</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>\l</code></td>
+<td>列出所有数据库</td>
+</tr>
+<tr>
+<td><code>\dt</code></td>
+<td>列出当前数据库的所有表</td>
+</tr>
+<tr>
+<td><code>\d table_name</code></td>
+<td>查看表结构</td>
+</tr>
+<tr>
+<td><code>\q</code></td>
+<td>退出 <code>psql</code></td>
+</tr>
+</tbody></table>
+<h4 id="3-1-2-使用Python连接"><a href="#3-1-2-使用Python连接" class="headerlink" title="3.1.2. 使用Python连接"></a>3.1.2. 使用Python连接</h4><p>在 <code>Python</code> 中使用 <code>psycopg</code> 连接：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> psycopg</span><br><span class="line"></span><br><span class="line">DB_URL = “postgresql://langgraph_user:123456@localhost:5432/langgraph_db?sslmode=disable”</span><br><span class="line"></span><br><span class="line">conn = psycopg.connect(DB_URL)</span><br><span class="line">cur = conn.cursor()</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看 PostgreSQL 版本信息</span></span><br><span class="line">cur.execute(“SELECT version();”)</span><br><span class="line">result = cur.fetchone()</span><br><span class="line">print(f”PostgreSQL 版本：&#123;result[<span class="number">0</span>]&#125;”)</span><br><span class="line"></span><br><span class="line">cur.close()</span><br><span class="line">conn.close()</span><br></pre></td></tr></table></figure>
+<p>运行结果如下</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">PostgreSQL 版本：PostgreSQL 16.x on x86_64-pc-linux-gnu, compiled by gcc ...</span><br></pre></td></tr></table></figure>
+<p>注意：如果在 <code>pip install psycopg</code> 时没有加 <code>[binary]</code> 后缀，可能会因为缺少编译环境而报错。遇到这种情况执行 <code>pip install psycopg[binary]</code> 即可。</p>
+<h3 id="3-2-创建数据库和用户"><a href="#3-2-创建数据库和用户" class="headerlink" title="3.2. 创建数据库和用户"></a>3.2. 创建数据库和用户</h3><p>Docker 用户请注意：通过 <code>docker run</code> 的 <code>-e</code> 环境变量启动容器时，数据库和用户已经自动创建并配置好权限，<strong>可以跳过本节</strong>，直接阅读 <strong>3.3节</strong>。</p>
+<p>如果你是<strong>手动安装的 **<code>PostgreSQL</code>，启动时</strong>不会**自动创建 <code>langgraph_db</code>数据库和 <code>langgraph_user</code> 用户，需要手动创建。</p>
+<h4 id="3-2-1-创建数据库"><a href="#3-2-1-创建数据库" class="headerlink" title="3.2.1. 创建数据库"></a>3.2.1. 创建数据库</h4><p>首先用超级用户 <code>postgres</code> 连接：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">psql -h localhost -p 5432 -U postgres</span><br></pre></td></tr></table></figure>
+<p>然后创建数据库：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> DATABASE langgraph_db;</span><br></pre></td></tr></table></figure>
+<p>查看是否创建成功：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">\l</span><br></pre></td></tr></table></figure>
+<p>输出中如果能找到 <code>langgraph_db</code> 条目，则说明创建成功。</p>
+<h4 id="3-2-2-创建用户并授权"><a href="#3-2-2-创建用户并授权" class="headerlink" title="3.2.2. 创建用户并授权"></a>3.2.2. 创建用户并授权</h4><p>在同一个 <code>psql</code> 会话中继续执行：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 创建用户</span></span><br><span class="line"><span class="keyword">CREATE</span> <span class="keyword">USER</span> langgraph_user <span class="keyword">WITH</span> PASSWORD <span class="string">&#x27;123456&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 赋予该用户对 langgraph_db 的所有权限</span></span><br><span class="line"><span class="keyword">GRANT</span> <span class="keyword">ALL</span> PRIVILEGES <span class="keyword">ON</span> DATABASE langgraph_db <span class="keyword">TO</span> langgraph_user;</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p><code>PostgreSQL 15+</code> 版本默认收紧了对 <code>public</code> 模式的权限管理。如果后续 <code>PostgresSaver</code> 在创建表时报权限错误，需要额外执行：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">\c langgraph_db</span><br><span class="line"><span class="keyword">GRANT</span> <span class="keyword">ALL</span> <span class="keyword">ON</span> SCHEMA public <span class="keyword">TO</span> langgraph_user;</span><br></pre></td></tr></table></figure>
+<p>退出 <code>psql</code>，用新用户测试连接：</p>
+</blockquote>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">psql -h localhost -p 5432 -U langgraph_user -d langgraph_db</span><br><span class="line"><span class="comment"># 输入密码: 123456</span></span><br></pre></td></tr></table></figure>
+<p>如果能成功连接，说明用户和数据库配置正确。</p>
+<h3 id="3-3-基本CRUD操作"><a href="#3-3-基本CRUD操作" class="headerlink" title="3.3. 基本CRUD操作"></a>3.3. 基本CRUD操作</h3><p>了解基本的 <code>SQL</code> 增删改查有助于查看和理解 <code>PostgresSaver</code> 内部的数据存储。</p>
+<h4 id="3-3-1-创建表"><a href="#3-3-1-创建表" class="headerlink" title="3.3.1. 创建表"></a>3.3.1. 创建表</h4><figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> <span class="keyword">TABLE</span> IF <span class="keyword">NOT</span> <span class="keyword">EXISTS</span> messages (</span><br><span class="line">    id SERIAL <span class="keyword">PRIMARY</span> <span class="keyword">KEY</span>,</span><br><span class="line">    thread_id TEXT <span class="keyword">NOT</span> <span class="keyword">NULL</span>,</span><br><span class="line">    role TEXT <span class="keyword">NOT</span> <span class="keyword">NULL</span>,</span><br><span class="line">    content TEXT <span class="keyword">NOT</span> <span class="keyword">NULL</span>,</span><br><span class="line">    created_at <span class="type">TIMESTAMP</span> <span class="keyword">DEFAULT</span> <span class="built_in">CURRENT_TIMESTAMP</span></span><br><span class="line">);</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>SERIAL PRIMARY KEY</code>：自增主键，<code>PostgreSQL</code> 会自动为新插入的行分配唯一的 <code>id</code>；</li>
+<li><code>TEXT</code>：变长文本类型，适合存储聊天消息内容；</li>
+<li><code>TIMESTAMP DEFAULT CURRENT_TIMESTAMP</code>：时间戳类型，默认为插入时的当前时间。</li>
+</ul>
+<h4 id="3-3-2-插入数据"><a href="#3-3-2-插入数据" class="headerlink" title="3.3.2. 插入数据"></a>3.3.2. 插入数据</h4><figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> messages (thread_id, role, content)</span><br><span class="line"><span class="keyword">VALUES</span> (<span class="string">&#x27;chapter_6_6.2.4&#x27;</span>, <span class="string">&#x27;user&#x27;</span>, <span class="string">&#x27;你好，我是老王&#x27;</span>);</span><br><span class="line"></span><br><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> messages (thread_id, role, content)</span><br><span class="line"><span class="keyword">VALUES</span> (<span class="string">&#x27;chapter_6_6.2.4&#x27;</span>, <span class="string">&#x27;assistant&#x27;</span>, <span class="string">&#x27;老王你好！有什么可以帮你的？&#x27;</span>);</span><br></pre></td></tr></table></figure>
+<h4 id="3-3-3-查询数据"><a href="#3-3-3-查询数据" class="headerlink" title="3.3.3. 查询数据"></a>3.3.3. 查询数据</h4><figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 查询所有记录</span></span><br><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> messages;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 按 thread_id 筛选（最常用，对应 LangGraph 中的 thread）</span></span><br><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> messages <span class="keyword">WHERE</span> thread_id <span class="operator">=</span> <span class="string">&#x27;chapter_6_6.2.4&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 按时间排序</span></span><br><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> messages <span class="keyword">WHERE</span> thread_id <span class="operator">=</span> <span class="string">&#x27;chapter_6_6.2.4&#x27;</span> <span class="keyword">ORDER</span> <span class="keyword">BY</span> created_at;</span><br></pre></td></tr></table></figure>
+<h4 id="3-3-4-更新和删除数据"><a href="#3-3-4-更新和删除数据" class="headerlink" title="3.3.4. 更新和删除数据"></a>3.3.4. 更新和删除数据</h4><figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 更新某条记录的内容</span></span><br><span class="line"><span class="keyword">UPDATE</span> messages <span class="keyword">SET</span> content <span class="operator">=</span> <span class="string">&#x27;你好，我是老王，今年30岁。&#x27;</span></span><br><span class="line"><span class="keyword">WHERE</span> id <span class="operator">=</span> <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 删除某条记录</span></span><br><span class="line"><span class="keyword">DELETE</span> <span class="keyword">FROM</span> messages <span class="keyword">WHERE</span> id <span class="operator">=</span> <span class="number">2</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 删除整个表（注意：操作不可逆）</span></span><br><span class="line"><span class="keyword">DROP</span> <span class="keyword">TABLE</span> IF <span class="keyword">EXISTS</span> messages;</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-4-查看PostgresSaver创建的表结构"><a href="#3-4-查看PostgresSaver创建的表结构" class="headerlink" title="3.4. 查看PostgresSaver创建的表结构"></a>3.4. 查看PostgresSaver创建的表结构</h3><p>这是整个附录中最实用的部分——<strong>连接回 6.2.4节</strong>，看看 <code>checkpointer.setup()</code> 在 <code>PostgreSQL</code> 中到底创建了什么。</p>
+<h4 id="3-4-1-运行setup-后查看表"><a href="#3-4-1-运行setup-后查看表" class="headerlink" title="3.4.1. 运行setup()后查看表"></a>3.4.1. 运行setup()后查看表</h4><p>首先运行一次 <strong>6.2.4节</strong> 的代码（确保 <code>setup()</code> 已执行），然后在 <code>psql</code> 中查看：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">\c langgraph_db</span><br><span class="line">\dt</span><br></pre></td></tr></table></figure>
+<p>运行结果如下</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">             List of relations</span><br><span class="line"> Schema |        Name           | Type  |     Owner</span><br><span class="line">--------+-----------------------+-------+----------------</span><br><span class="line"> public | checkpoint_blobs      | 数据表 | langgraph_user</span><br><span class="line"> public | checkpoint_migrations | 数据表 | langgraph_user</span><br><span class="line"> public | checkpoint_writes     | 数据表 | langgraph_user</span><br><span class="line"> public | checkpoints           | 数据表 | langgraph_user</span><br></pre></td></tr></table></figure>
+<p>可以看到 <code>setup()</code> 在数据库中创建了四张表：</p>
+<table>
+<thead>
+<tr>
+<th>表名</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>checkpoints</code></td>
+<td>存储完整的检查点快照（状态、元数据等）</td>
+</tr>
+<tr>
+<td><code>checkpoint_writes</code></td>
+<td>存储每个检查点对应的通道写入记录</td>
+</tr>
+<tr>
+<td><code>checkpoint_blobs</code></td>
+<td>存储大型二进制数据（如图片、文件等，如果状态中包含的话）</td>
+</tr>
+<tr>
+<td><code>checkpoint_migrations</code></td>
+<td>记录数据库迁移版本，<code>LangGraph</code> 内部使用，用于管理表结构变更</td>
+</tr>
+</tbody></table>
+<h4 id="3-4-2-检查点表结构说明"><a href="#3-4-2-检查点表结构说明" class="headerlink" title="3.4.2. 检查点表结构说明"></a>3.4.2. 检查点表结构说明</h4><p>使用 <code>\d</code> 命令查看每张表的实际结构。</p>
+<p>（1）checkpoints 表</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">\d checkpoints</span><br></pre></td></tr></table></figure>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">         栏位         | 类型  |  可空的  |    预设</span><br><span class="line">----------------------+-------+----------+-------------</span><br><span class="line"> thread_id            | text  | not null |</span><br><span class="line"> checkpoint_ns        | text  | not null | &#39;&#39;::text</span><br><span class="line"> checkpoint_id        | text  | not null |</span><br><span class="line"> parent_checkpoint_id | text  |          |</span><br><span class="line"> type                 | text  |          |</span><br><span class="line"> checkpoint           | jsonb | not null |</span><br><span class="line"> metadata             | jsonb | not null | &#39;&#123;&#125;&#39;::jsonb</span><br><span class="line">索引：</span><br><span class="line">    &quot;checkpoints_pkey&quot; PRIMARY KEY, btree (thread_id, checkpoint_ns, checkpoint_id)</span><br><span class="line">    &quot;checkpoints_thread_id_idx&quot; btree (thread_id)</span><br></pre></td></tr></table></figure>
+<p>关键字段说明：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>thread_id</code></td>
+<td><code>text</code></td>
+<td>线程ID，对应 <code>config</code> 中的 <code>thread_id</code>，用于区分不同对话</td>
+</tr>
+<tr>
+<td><code>checkpoint_ns</code></td>
+<td><code>text</code></td>
+<td>检查点命名空间，默认空字符串，用于子图等场景隔离不同层级的检查点</td>
+</tr>
+<tr>
+<td><code>checkpoint_id</code></td>
+<td><code>text</code></td>
+<td>检查点唯一ID，由 <code>LangGraph</code> 内部生成</td>
+</tr>
+<tr>
+<td><code>parent_checkpoint_id</code></td>
+<td><code>text</code></td>
+<td>父检查点ID，构建检查点链，用于 <code>Time Travel</code> 回退</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>text</code></td>
+<td>检查点类型</td>
+</tr>
+<tr>
+<td><code>checkpoint</code></td>
+<td><code>jsonb</code></td>
+<td>检查点核心数据（状态快照），以 <code>JSON</code> 格式存储</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>jsonb</code></td>
+<td>检查点元数据（创建时间、来源、步骤序号等），预设为 <code>&#39;&#123;&#125;&#39;::jsonb</code></td>
+</tr>
+</tbody></table>
+<ul>
+<li>主键为 (thread_id, checkpoint_ns, checkpoint_id) 联合主键。</li>
+<li>另有 <code>thread_id</code> 单列索引，加速按线程筛选查询。</li>
+</ul>
+<p>（2）checkpoint_writes 表</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">\d checkpoint_writes</span><br></pre></td></tr></table></figure>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">     栏位      |  类型   |  可空的  |   预设</span><br><span class="line">---------------+---------+----------+----------</span><br><span class="line"> thread_id     | text    | not null |</span><br><span class="line"> checkpoint_ns | text    | not null | &#39;&#39;::text</span><br><span class="line"> checkpoint_id | text    | not null |</span><br><span class="line"> task_id       | text    | not null |</span><br><span class="line"> idx           | integer | not null |</span><br><span class="line"> channel       | text    | not null |</span><br><span class="line"> type          | text    |          |</span><br><span class="line"> blob          | bytea   | not null |</span><br><span class="line"> task_path     | text    | not null | &#39;&#39;::text</span><br><span class="line">索引：</span><br><span class="line">    &quot;checkpoint_writes_pkey&quot; PRIMARY KEY, btree (thread_id, checkpoint_ns, checkpoint_id, task_id, idx)</span><br><span class="line">    &quot;checkpoint_writes_thread_id_idx&quot; btree (thread_id)</span><br></pre></td></tr></table></figure>
+<p>关键字段说明：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>thread_id</code></td>
+<td><code>text</code></td>
+<td>线程ID</td>
+</tr>
+<tr>
+<td><code>checkpoint_ns</code></td>
+<td><code>text</code></td>
+<td>命名空间，与 <code>checkpoints</code> 表对应</td>
+</tr>
+<tr>
+<td><code>checkpoint_id</code></td>
+<td><code>text</code></td>
+<td>所属检查点ID</td>
+</tr>
+<tr>
+<td><code>task_id</code></td>
+<td><code>text</code></td>
+<td>产生写入的节点任务ID</td>
+</tr>
+<tr>
+<td><code>idx</code></td>
+<td><code>integer</code></td>
+<td>写入顺序索引</td>
+</tr>
+<tr>
+<td><code>channel</code></td>
+<td><code>text</code></td>
+<td>写入的目标通道名（如 <code>messages</code>、<code>__pregel_tasks</code>）</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>text</code></td>
+<td>写入数据类型</td>
+</tr>
+<tr>
+<td><code>blob</code></td>
+<td><code>bytea</code></td>
+<td>写入的二进制数据</td>
+</tr>
+<tr>
+<td><code>task_path</code></td>
+<td><code>text</code></td>
+<td>任务路径，用于追踪节点在子图中的层级关系</td>
+</tr>
+</tbody></table>
+<ul>
+<li>主键为 <strong>(thread_id, checkpoint_ns, checkpoint_id, task_id, idx)</strong> 联合主键，确保同一任务下的写入顺序唯一。</li>
+</ul>
+<p>（3）checkpoint_blobs 表</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">\d checkpoint_blobs</span><br></pre></td></tr></table></figure>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">     栏位      | 类型  |  可空的  |   预设</span><br><span class="line">---------------+-------+----------+----------</span><br><span class="line"> thread_id     | text  | not null |</span><br><span class="line"> checkpoint_ns | text  | not null | &#39;&#39;::text</span><br><span class="line"> channel       | text  | not null |</span><br><span class="line"> version       | text  | not null |</span><br><span class="line"> type          | text  | not null |</span><br><span class="line"> blob          | bytea |          |</span><br><span class="line">索引：</span><br><span class="line">    &quot;checkpoint_blobs_pkey&quot; PRIMARY KEY, btree (thread_id, checkpoint_ns, channel, version)</span><br><span class="line">    &quot;checkpoint_blobs_thread_id_idx&quot; btree (thread_id)</span><br></pre></td></tr></table></figure>
+<p>关键字段说明：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>thread_id</code></td>
+<td><code>text</code></td>
+<td>线程ID</td>
+</tr>
+<tr>
+<td><code>checkpoint_ns</code></td>
+<td><code>text</code></td>
+<td>命名空间</td>
+</tr>
+<tr>
+<td><code>channel</code></td>
+<td><code>text</code></td>
+<td>通道名</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td><code>text</code></td>
+<td>数据版本标识，同一通道可以有多个版本</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>text</code></td>
+<td>数据类型</td>
+</tr>
+<tr>
+<td><code>blob</code></td>
+<td><code>bytea</code></td>
+<td>二进制数据本体</td>
+</tr>
+</tbody></table>
+<ul>
+<li>主键为 <strong>(thread_id, checkpoint_ns, channel, version)</strong> 联合主键。</li>
+<li>与 <code>checkpoint_writes</code> 不同，<code>checkpoint_blobs</code> 以 <strong>(channel, version)</strong> 维度管理数据版本，不直接关联某个具体的 <code>checkpoint_id</code>，允许多个检查点共享同一通道的大型二进制数据。</li>
+</ul>
+<p>（4）checkpoint_migrations 表</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">\d checkpoint_migrations</span><br></pre></td></tr></table></figure>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"> 栏位 |  类型   |  可空的  | 预设</span><br><span class="line">------+---------+----------+------</span><br><span class="line"> v    | integer | not null |</span><br><span class="line">索引：</span><br><span class="line">    &quot;checkpoint_migrations_pkey&quot; PRIMARY KEY, btree (v)</span><br></pre></td></tr></table></figure>
+<p>关键字段说明：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>v</code></td>
+<td><code>integer</code></td>
+<td>当前数据库迁移版本号</td>
+</tr>
+</tbody></table>
+<ul>
+<li>单列主键，仅一条记录，<code>setup()</code> 执行时自动检查并更新。</li>
+<li>该表由 *<code>LangGraph</code> 内部管理，用户无需手动操作。未来 <code>LangGraph</code> 版本升级时，若表结构有变更，<code>setup()</code> 会根据此版本号自动执行对应的迁移 <code>SQL</code>。</li>
+</ul>
+<blockquote>
+<p>四张表的关系：</p>
+</blockquote>
+<ul>
+<li><code>checkpoints</code> 存储每次 <code>graph.invoke()</code> 产生的检查点快照；</li>
+<li><code>checkpoint_writes</code> 存储每个检查点下各节点任务的通道写入记录（一条检查点通常对应多条写入）；</li>
+<li><code>checkpoint_blobs</code> 存储通道级别的大型二进制数据，以 <strong>(thread_id, checkpoint_ns, channel, version)</strong> 为维度，可跨检查点复用；</li>
+<li><code>checkpoint_migrations</code> 仅用于数据库表结构版本管理。</li>
+<li><code>LangGraph</code> 通过 <code>thread_id</code> + <code>checkpoint_ns</code> + <code>checkpoint_id</code> 联合定位和恢复状态。</li>
+</ul>
+<h4 id="3-4-3-写入检查点数据查询"><a href="#3-4-3-写入检查点数据查询" class="headerlink" title="3.4.3. 写入检查点数据查询"></a>3.4.3. 写入检查点数据查询</h4><p>运行 <strong>6.2.4节</strong> 的示例代码后，可以直接在数据库中查看写入的数据：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SET</span> client_encoding <span class="operator">=</span> <span class="string">&#x27;UTF8&#x27;</span>;</span><br><span class="line"><span class="comment">-- 查看指定线程的检查点数量</span></span><br><span class="line"><span class="keyword">SELECT</span> thread_id, <span class="built_in">count</span>(<span class="operator">*</span>)</span><br><span class="line"><span class="keyword">FROM</span> checkpoints</span><br><span class="line"><span class="keyword">WHERE</span> thread_id <span class="operator">=</span> <span class="string">&#x27;chapter03-02&#x27;</span></span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> thread_id;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 查看所有检查点的基本信息（按创建时间排序）</span></span><br><span class="line"><span class="keyword">SELECT</span> checkpoint_id, parent_checkpoint_id, checkpoint_ns, metadata</span><br><span class="line"><span class="keyword">FROM</span> checkpoints</span><br><span class="line"><span class="keyword">WHERE</span> thread_id <span class="operator">=</span> <span class="string">&#x27;chapter03-02&#x27;</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> metadata;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 查看最新检查点的消息通道写入数据</span></span><br><span class="line"><span class="keyword">SELECT</span> c.checkpoint_id, c.checkpoint_ns, cw.channel, cw.task_id, cw.type</span><br><span class="line"><span class="keyword">FROM</span> checkpoints c</span><br><span class="line"><span class="keyword">JOIN</span> checkpoint_writes cw</span><br><span class="line">  <span class="keyword">ON</span> c.thread_id <span class="operator">=</span> cw.thread_id</span><br><span class="line"> <span class="keyword">AND</span> c.checkpoint_ns <span class="operator">=</span> cw.checkpoint_ns</span><br><span class="line"> <span class="keyword">AND</span> c.checkpoint_id <span class="operator">=</span> cw.checkpoint_id</span><br><span class="line"><span class="keyword">WHERE</span> c.thread_id <span class="operator">=</span> <span class="string">&#x27;chapter03-02&#x27;</span></span><br><span class="line">  <span class="keyword">AND</span> cw.channel <span class="operator">=</span> <span class="string">&#x27;messages&#x27;</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> cw.idx;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 查看最新检查点的完整状态 JSON</span></span><br><span class="line"><span class="keyword">SELECT</span> checkpoint_id, checkpoint</span><br><span class="line"><span class="keyword">FROM</span> checkpoints</span><br><span class="line"><span class="keyword">WHERE</span> thread_id <span class="operator">=</span> <span class="string">&#x27;chapter03-02&#x27;</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> metadata <span class="keyword">DESC</span></span><br><span class="line">LIMIT <span class="number">1</span>;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>通过这些查询，可以直观地理解 <code>PostgresSaver</code> 是如何将 <code>LangGraph</code> 的检查点数据持久化到 <code>PostgreSQL</code> 中的。</p>
+<blockquote>
+<p>Windows 终端编码问题：<br>在中文 <code>Windows</code> 的 <code>CMD</code> 或 <code>PowerShell</code> 中使用 <code>psql</code> 查询 <code>checkpoint</code>（<code>jsonb</code>）字段时，如果数据中包含 emoji 等 4 字节 <code>UTF-8</code> 字符，可能会报错：</p>
+</blockquote>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">错误:  编码&quot;UTF8&quot;的字符0x0xf0 0x9f 0xa4 0x94在编码&quot;GBK&quot;没有相对应值</span><br></pre></td></tr></table></figure>
+<p>这是因为 <code>Windows</code> 终端默认编码为 <code>GBK</code>，无法处理 4 字节 <code>UTF-8</code> 字符。解决方案：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 查询前先切换客户端编码</span></span><br><span class="line"><span class="keyword">SET</span> client_encoding <span class="operator">=</span> <span class="string">&#x27;UTF8&#x27;</span>;</span><br></pre></td></tr></table></figure>
+<p>或在 <code>PowerShell</code> 中先执行 <code>chcp 65001</code> 切换到 <code>UTF-8</code> 编码，再启动 <code>psql</code>。</p>
+<h4 id="补充说明"><a href="#补充说明" class="headerlink" title="补充说明"></a>补充说明</h4><ul>
+<li><code>setup()</code> 是幂等的——多次调用不会重复创建表，也不会清空已有数据；</li>
+<li>实际项目中，建议将 <code>setup()</code> 作为独立的数据库初始化/迁移步骤执行，而不是每次启动应用时都调用（这也是 <strong>6.2.4节</strong> 代码注释中提到的建议）；</li>
+<li>如果需要主动清理某个线程的检查点数据，可以使用 <code>checkpointer.delete_thread(thread_id)</code> 方法，或者从数据库层面删除对应记录；</li>
+<li>关于连接池：如果需要在生产环境中处理高并发请求，建议使用 **<code>psycopg_pool</code> 提供的连接池功能，而不是每次创建新连接。</li>
+</ul>
+
+            <div class="post-copyright">
+    <div class="content">
+        <p>最后更新： 2026年12月16日 22:46</p>
+<!--        <p>原始链接： <a class="post-url" href="/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/" title="【LangGraph】PostgreSQL的部署与配置">https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/</a></p>-->
+        <footer>
+            <a href="https://WiSiW.github.io.git">
+                <img src="/images/logo.png" alt="wsw">
+                wsw
+            </a>
+        </footer>
+    </div>
+</div>
+
+      
+        
+            
+
+        
+    </div>
+    <footer class="article-footer">
+        
+        
+<div class="post-share">
+    <a href="javascript:;" id="share-sub" class="post-share-fab">
+        <i class="fa fa-share-alt"></i>
+    </a>
+    <div class="post-share-list" id="share-list">
+        <ul class="share-icons">
+          <li>
+            <a class="weibo share-sns" target="_blank" href="http://service.weibo.com/share/share.php?url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/&title=《【LangGraph】PostgreSQL的部署与配置》 — 韦绍炜的博客&pic=https://WiSiW.github.io.gitimages/logo.png" data-title="微博">
+              <i class="fa fa-weibo"></i>
+            </a>
+          </li>
+          <li>
+            <a class="weixin share-sns" id="wxFab" href="javascript:;" data-title="微信">
+              <i class="fa fa-weixin"></i>
+            </a>
+          </li>
+          <li>
+            <a class="qq share-sns" target="_blank" href="http://connect.qq.com/widget/shareqq/index.html?url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/&title=《【LangGraph】PostgreSQL的部署与配置》 — 韦绍炜的博客&source=" data-title="QQ">
+              <i class="fa fa-qq"></i>
+            </a>
+          </li>
+          <li>
+            <a class="facebook share-sns" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/" data-title="Facebook">
+              <i class="fa fa-facebook"></i>
+            </a>
+          </li>
+          <li>
+            <a class="twitter share-sns" target="_blank" href="https://twitter.com/intent/tweet?text=《【LangGraph】PostgreSQL的部署与配置》 — 韦绍炜的博客&url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/&via=https://WiSiW.github.io.git" data-title="Twitter">
+              <i class="fa fa-twitter"></i>
+            </a>
+          </li>
+          <li>
+            <a class="google share-sns" target="_blank" href="https://plus.google.com/share?url=https://wisiw.github.io.git/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/" data-title="Google+">
+              <i class="fa fa-google-plus"></i>
+            </a>
+          </li>
+        </ul>
+     </div>
+</div>
+<div class="post-modal wx-share" id="wxShare">
+    <a class="close" href="javascript:;" id="wxShare-close">×</a>
+    <p>扫一扫，分享到微信</p>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASYAAAEmCAAAAADqr2IGAAAElklEQVR42u3aS27cSBAFQN3/0pqtB55uvZfJHrCo4EqQaVYxKKDy9/UVX99/XH/+5tWd75/w93P+/n2+k1frvl/x6xMXJkyYMGG6JdP32yt/yffP3+zn2r+C9+/18o0wYcKECdPhTMnjkmXae2ahQB52vA8dirAGEyZMmDD9GqYkEd2AJpvOD/L34QsmTJgwYcKULJa/2P9fgE5SekyYMGHC9BuYZo/LCWbpcVti3jdTL6iFY8KECROmmzHNWoDP+PkjsQkmTJgwYboN03d5JeXdfLjnqhLwPrz44a0xYcKECdOxTLPENS+htmM3e4L8Q7aJOiZMmDBhOpdpBjQrqubtxjYomSW97YqYMGHChOlJTPnCebpbj8vEDdE2iNmEGpgwYcKE6SymfSq7b45uRmCTkaNZ2PGyQoAJEyZMmA5hmgElW8+P3jYcaQvHecP15c+YMGHChOkRTG2JdtNKzAnyD9Amt0WSjAkTJkyYHsG0GWe5aiA1aTS24cgsSa5jE0yYMGHCdHum/cvMkt68uTgLL9qhnP/4V0yYMGHC9AimvMW433Q73JMnq+24TxQcYMKECROmRzC16W5bNs2h2w/TFovroAETJkyYMB3LlBdM2/R434DMA4JNSXc2VIQJEyZMmE5h2jQUZ0HAVYXdtm2Z/BH80M7EhAkTJkyPYEqKnvn4S76hWUN0GO/Ew6n/qhBgwoQJE6ZjmfIRnFmD8BMl4P1aRQCECRMmTJgewdQeoslBvikl58f27M58FUyYMGHCdDpTfpReNazTptx58tyO70RJOyZMmDBhejTTrHmZj5BugozNZy6Ky5gwYcKE6Vim/XTKbBBn00a9CiJv2WLChAkTpqcy5cXQnKwt8uat0zbIaMMLTJgwYcJ0IlOS+OWDO/n97bH9iWO++MyYMGHChOlxTG1wMNvurHycvOp+kCgKCDBhwoQJ0+2ZZo3GzUDPVcntrL26CXowYcKECdO5TPkxf+2G9qlyjti+3VcbQWDChAkTphszzVqS7VaGXdZRUDIbG4rqBJgwYcKE6XCmTdk0QZw1HdvRotnBHxV5MWHChAnTUUyzAZf2CL+qWJyEL/nHKwIFTJgwYcJ0LFPySrOB0STg2Ky4HyFqG5yYMGHChOlEprboORtjnY3gzBqZSes0H5/FhAkTJkzPYGoP13woZ5aOzlLT2WcoRnYwYcKECdOxTPvybnK4ttOy7cHffvKilYsJEyZMmA5nuiqlbMd62vGd/ShPPlRUbx0TJkyYMN2eqR1afR8c7Cnb43+GG+0NEyZMmDAdy5RvZVPerTfxsUAkDxR++F+YMGHChOkQpn1h96rS7WytWeDS3okJEyZMmM5luupIno3p5Pe0hd02oLkqcMGECRMmTPdkyo/VfRM0L9HuW5KzPf/Q1MSECRMmTMcyrWrDo5Ry88w8ULhsuAcTJkyYMP0yptkLJKHDJiXOw4L2k2DChAkTpt/GlKegLdxV46R5CBI1cTFhwoQJ0+FM+fhLHijkW2mLtm0QcEFajgkTJkyYjmVqi555OroJHdrEewM0RMGECRMmTHdn+gci36uc5VIKCwAAAABJRU5ErkJggg==" alt="微信分享二维码">
+</div>
+
+<div class="mask"></div>
+
+        
+        <ul class="article-footer-menu">
+            
+            
+  <li class="article-footer-tags">
+    <i class="fa fa-tags"></i>
+      
+    <a href="/tags/LangGraph/" class="color5">LangGraph</a>
+      
+    <a href="/tags/PostgreSQL/" class="color1">PostgreSQL</a>
+      
+  </li>
+
+        </ul>
+        
+    </footer>
+  </div>
+</article>
+
+
+    <aside class="post-toc-pos post-toc-top" id="post-toc">
+        <nav class="post-toc-wrap">
+            <ol class="post-toc"><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE"><span class="post-toc-text">【LangGraph】PostgreSQL的部署与配置</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-PostgreSQL%E7%AE%80%E4%BB%8B"><span class="post-toc-text">1. PostgreSQL简介</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-1-%E4%BB%80%E4%B9%88%E6%98%AFPostgreSQL"><span class="post-toc-text">1.1. 什么是PostgreSQL</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-%E4%B8%BA%E4%BB%80%E4%B9%88LangGraph%E9%9C%80%E8%A6%81PostgreSQL"><span class="post-toc-text">1.2. 为什么LangGraph需要PostgreSQL</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-3-%E6%9C%AC%E6%96%87%E4%BD%BF%E7%94%A8%E7%9A%84%E8%BF%9E%E6%8E%A5%E4%BF%A1%E6%81%AF"><span class="post-toc-text">1.3. 本文使用的连接信息</span></a></li></ol></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#2-PostgreSQL%E7%9A%84%E5%AE%89%E8%A3%85%E4%B8%8E%E9%83%A8%E7%BD%B2"><span class="post-toc-text">2. PostgreSQL的安装与部署</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#2-1-%E6%96%B9%E5%BC%8F%E4%B8%80%EF%BC%9A%E4%BD%BF%E7%94%A8Docker%E9%83%A8%E7%BD%B2%EF%BC%88%E6%8E%A8%E8%8D%90%EF%BC%89"><span class="post-toc-text">2.1. 方式一：使用Docker部署（推荐）</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-1-1-%E6%8B%89%E5%8F%96PostgreSQL%E9%95%9C%E5%83%8F"><span class="post-toc-text">2.1.1. 拉取PostgreSQL镜像</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-1-2-%E8%BF%90%E8%A1%8CPostgreSQL%E5%AE%B9%E5%99%A8"><span class="post-toc-text">2.1.2. 运行PostgreSQL容器</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-1-3-%E9%AA%8C%E8%AF%81%E5%AE%B9%E5%99%A8%E8%BF%90%E8%A1%8C%E7%8A%B6%E6%80%81"><span class="post-toc-text">2.1.3. 验证容器运行状态</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-1-4-Docker-Compose%E6%96%B9%E5%BC%8F%EF%BC%88%E5%8F%AF%E9%80%89%EF%BC%89"><span class="post-toc-text">2.1.4. Docker Compose方式（可选）</span></a></li></ol></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#2-2-%E6%96%B9%E5%BC%8F%E4%BA%8C%EF%BC%9AWindows%E7%9B%B4%E6%8E%A5%E5%AE%89%E8%A3%85"><span class="post-toc-text">2.2. 方式二：Windows直接安装</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-2-1-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E5%8C%85"><span class="post-toc-text">2.2.1. 下载安装包</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-2-2-%E5%AE%89%E8%A3%85%E6%AD%A5%E9%AA%A4"><span class="post-toc-text">2.2.2. 安装步骤</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-2-3-%E9%AA%8C%E8%AF%81%E5%AE%89%E8%A3%85"><span class="post-toc-text">2.2.3. 验证安装</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#2-2-4-Windows%E6%9C%8D%E5%8A%A1%E7%AE%A1%E7%90%86"><span class="post-toc-text">2.2.4. Windows服务管理</span></a></li></ol></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#2-3-%E5%AE%89%E8%A3%85Python%E4%BE%9D%E8%B5%96"><span class="post-toc-text">2.3. 安装Python依赖</span></a></li></ol></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#3-PostgreSQL%E5%9F%BA%E6%9C%AC%E6%93%8D%E4%BD%9C"><span class="post-toc-text">3. PostgreSQL基本操作</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#3-1-%E8%BF%9E%E6%8E%A5PostgreSQL"><span class="post-toc-text">3.1. 连接PostgreSQL</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-1-1-%E4%BD%BF%E7%94%A8psql%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%B7%A5%E5%85%B7"><span class="post-toc-text">3.1.1. 使用psql命令行工具</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-1-2-%E4%BD%BF%E7%94%A8Python%E8%BF%9E%E6%8E%A5"><span class="post-toc-text">3.1.2. 使用Python连接</span></a></li></ol></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#3-2-%E5%88%9B%E5%BB%BA%E6%95%B0%E6%8D%AE%E5%BA%93%E5%92%8C%E7%94%A8%E6%88%B7"><span class="post-toc-text">3.2. 创建数据库和用户</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-2-1-%E5%88%9B%E5%BB%BA%E6%95%B0%E6%8D%AE%E5%BA%93"><span class="post-toc-text">3.2.1. 创建数据库</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-2-2-%E5%88%9B%E5%BB%BA%E7%94%A8%E6%88%B7%E5%B9%B6%E6%8E%88%E6%9D%83"><span class="post-toc-text">3.2.2. 创建用户并授权</span></a></li></ol></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#3-3-%E5%9F%BA%E6%9C%ACCRUD%E6%93%8D%E4%BD%9C"><span class="post-toc-text">3.3. 基本CRUD操作</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-3-1-%E5%88%9B%E5%BB%BA%E8%A1%A8"><span class="post-toc-text">3.3.1. 创建表</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-3-2-%E6%8F%92%E5%85%A5%E6%95%B0%E6%8D%AE"><span class="post-toc-text">3.3.2. 插入数据</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-3-3-%E6%9F%A5%E8%AF%A2%E6%95%B0%E6%8D%AE"><span class="post-toc-text">3.3.3. 查询数据</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-3-4-%E6%9B%B4%E6%96%B0%E5%92%8C%E5%88%A0%E9%99%A4%E6%95%B0%E6%8D%AE"><span class="post-toc-text">3.3.4. 更新和删除数据</span></a></li></ol></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#3-4-%E6%9F%A5%E7%9C%8BPostgresSaver%E5%88%9B%E5%BB%BA%E7%9A%84%E8%A1%A8%E7%BB%93%E6%9E%84"><span class="post-toc-text">3.4. 查看PostgresSaver创建的表结构</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-4-1-%E8%BF%90%E8%A1%8Csetup-%E5%90%8E%E6%9F%A5%E7%9C%8B%E8%A1%A8"><span class="post-toc-text">3.4.1. 运行setup()后查看表</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-4-2-%E6%A3%80%E6%9F%A5%E7%82%B9%E8%A1%A8%E7%BB%93%E6%9E%84%E8%AF%B4%E6%98%8E"><span class="post-toc-text">3.4.2. 检查点表结构说明</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#3-4-3-%E5%86%99%E5%85%A5%E6%A3%80%E6%9F%A5%E7%82%B9%E6%95%B0%E6%8D%AE%E6%9F%A5%E8%AF%A2"><span class="post-toc-text">3.4.3. 写入检查点数据查询</span></a></li><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#%E8%A1%A5%E5%85%85%E8%AF%B4%E6%98%8E"><span class="post-toc-text">补充说明</span></a></li></ol></li></ol></li></ol></li></ol>
+        </nav>
+    </aside>
+    
+
+<nav id="article-nav">
+  
+    <a href="/2026/12/03/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" id="article-nav-newer" class="article-nav-link-wrap">
+
+      <span class="article-nav-title">
+        <i class="fa fa-hand-o-left" aria-hidden="true"></i>
+        
+          【LangGraph】LangGraph的项目部署
+        
+      </span>
+    </a>
+  
+  
+    <a href="/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" id="article-nav-older" class="article-nav-link-wrap">
+      <span class="article-nav-title">【LangGraph】LangGraph的记忆管理</span>
+      <i class="fa fa-hand-o-right" aria-hidden="true"></i>
+    </a>
+  
+</nav>
+
+
+
+    
+
+</section>
+        
+      </div>
+      <footer id="footer">
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      
+<p>
+    <span id="busuanzi_container_site_uv" style='display:none'>
+        总访客数：<span id="busuanzi_value_site_uv"></span>
+    </span>
+    <span id="busuanzi_container_site_pv" style='display:none'>
+        总访问量：<span id="busuanzi_value_site_pv"></span>
+    </span>
+</p>
+
+
+      <p>
+        Powered by  <a href="http://hexo.io/" target="_blank">Hexo</a>
+        Theme <a href="//github.com/wongminho/hexo-theme-miho" target="_blank">MiHo</a>
+      &copy; 2026 wsw<br>
+      </p>
+    </div>
+  </div>
+</footer>
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="//cdn.bootcss.com/jquery/3.2.1/jquery.min.js"></script>
+<script>
+  var mihoConfig = {
+      root: "https://WiSiW.github.io.git",
+      animate: true,
+      isHome: false,
+      share: true,
+      reward: 0
+  }
+</script>
+<div class="sidebar">
+    <div id="sidebar-search" title="Search">
+        <i class="fa fa-search"></i>
+    </div>
+    <div id="sidebar-category" title="Categories">
+        <i class="fa fa-book"></i>
+    </div>
+    <div id="sidebar-tag" title="Tags">
+        <i class="fa fa-tags"></i>
+    </div>
+    <div id="sidebar-top">
+        <span class="sidebar-top-icon"><i class="fa fa-angle-up"></i></span>
+    </div>
+</div>
+<div class="sidebar-menu-box" id="sidebar-menu-box">
+    <div class="sidebar-menu-box-container">
+        <div id="sidebar-menu-box-categories">
+            <a class="category-link" href="/categories/Angular/">Angular</a><a class="category-link" href="/categories/React/">React</a><a class="category-link" href="/categories/Vue/">Vue</a><a class="category-link" href="/categories/axios/">axios</a><a class="category-link" href="/categories/cli/">cli</a><a class="category-link" href="/categories/react/">react</a><a class="category-link" href="/categories/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/">代码工具</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF/">前端</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/">前端架构</a><a class="category-link" href="/categories/%E5%90%8E%E7%AB%AF/">后端</a><a class="category-link" href="/categories/%E5%BE%AE%E6%9C%8D%E5%8A%A1/">微服务</a>
+        </div>
+        <div id="sidebar-menu-box-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 14.62px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Dify/" style="font-size: 10px;">Dify</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 12.31px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Langchain/" style="font-size: 10px;">Langchain</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/MySQL/" style="font-size: 10px;">MySQL</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">基本使用</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+    <a href="javascript:;" class="sidebar-menu-box-close">&times;</a>
+</div>
+<div class="mobile-header-menu-nav" id="mobile-header-menu-nav">
+    <div class="mobile-header-menu-container">
+        <span class="title">Menus</span>
+        <ul class="mobile-header-menu-navbar">
+            
+            <li>
+                <a  href="/">
+                    <i class="fa fa-home"></i><span>Home</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/archives">
+                    <i class="fa fa-archive"></i><span>Archives</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/about">
+                    <i class="fa fa-user"></i><span>About</span>
+                </a>
+            </li>
+            
+        </ul>
+    </div>
+    <div class="mobile-header-tag-container">
+        <span class="title">Tags</span>
+        <div id="mobile-header-container-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 14.62px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Dify/" style="font-size: 10px;">Dify</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 12.31px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Langchain/" style="font-size: 10px;">Langchain</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/MySQL/" style="font-size: 10px;">MySQL</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E6%9C%AC%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">基本使用</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+</div>
+<div class="search-wrap">
+    <span class="search-close">&times;</span>
+        <a href="javascript:;" class="header-icon waves-effect waves-circle waves-light" id="back">
+            <i class="icon icon-lg icon-chevron-left"></i>
+        </a>
+        <input class="search-field" placeholder="Search..." id="keywords">
+        <a id="search-submit" href="javascript:;">
+            <i class="fa fa-search"></i>
+        </a>
+    <div class="search-container" id="search-container">
+        <ul class="search-result" id="search-result">
+        </ul>
+    </div>
+</div>
+
+<div id="search-tpl">
+    <li class="search-result-item">
+        <a href="{url}" class="search-item-li">
+            <span class="search-item-li-title" title="{title}">{title}</span>
+        </a>
+    </li>
+</div>
+
+<script src="/js/search.js"></script>
+
+
+<script src="/js/main.js"></script>
+
+
+
+  <script src="//cdn.bootcss.com/particles.js/2.0.0/particles.min.js"></script>
+  <div id="particles"></div>
+  
+<script src="/js/particles.js"></script>
+
+
+
+
+
+
+
+
+  
+<link rel="stylesheet" href="//cdn.bootcss.com/animate.css/3.5.0/animate.min.css">
+
+  <script src="//cdn.bootcss.com/scrollReveal.js/3.0.5/scrollreveal.js"></script>
+  
+<script src="/js/animate.js"></script>
+
+
+
+  
+<script src="/js/pop-img.js"></script>
+
+  <script>
+     $(".article-entry p img").popImg();
+  </script>
+
+  </div>
+</body>
+</html>
