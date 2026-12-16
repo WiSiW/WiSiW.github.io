@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>【LangGraph】LangGraph的高级特性——运行图设计模式 | 韦绍炜的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  
+    <meta name="keywords" content="wsw's Blog" />
+  
+  <meta name="description" content="【LangGraph】LangGraph的高级特性——运行图设计模式1.1 类型   模式 图结构 运行时动态性 核心 LangGraph 能力    Prompt Chaining 顺序链 低 静态边、条件边   Parallelization 固定 Fan-out&#x2F;Fan-in 低 并行超步、汇聚   Routing 条件分支 中 结构化输出、条件边   Orchestrator-worker">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【LangGraph】LangGraph的高级特性——运行图设计模式">
+<meta property="og:url" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/index.html">
+<meta property="og:site_name" content="韦绍炜的博客">
+<meta property="og:description" content="【LangGraph】LangGraph的高级特性——运行图设计模式1.1 类型   模式 图结构 运行时动态性 核心 LangGraph 能力    Prompt Chaining 顺序链 低 静态边、条件边   Parallelization 固定 Fan-out&#x2F;Fan-in 低 并行超步、汇聚   Routing 条件分支 中 结构化输出、条件边   Orchestrator-worker">
+<meta property="og:locale">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_1_0.png">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_3_0.png">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_5_1.png">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_7_0.png">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_9_0.png">
+<meta property="article:published_time" content="2026-12-01T03:44:05.000Z">
+<meta property="article:modified_time" content="2026-12-16T14:46:56.718Z">
+<meta property="article:author" content="wsw">
+<meta property="article:tag" content="LangGraph">
+<meta property="article:tag" content="高级特性">
+<meta property="article:tag" content="运行图设计模式">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_1_0.png">
+  
+  
+    <link rel="icon" href="/favicon.ico">
+  
+  <link href="//cdn.bootcss.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<script src="/js/pace.min.js"></script>
+
+  
+
+  
+  
+
+<meta name="generator" content="Hexo 5.3.0"></head>
+
+<body>
+  <div id="container">
+      <header id="header">
+    <div id="banner"></div>
+    <div id="header-outer">
+        <div id="header-menu" class="header-menu-pos animated">
+            <div class="header-menu-container">
+                <a href="/" class="left">
+                    <span class="site-title">wsw&#39;s Blog</span>
+                </a>
+                <nav id="header-menu-nav" class="right">
+                    
+                    <a  href="/">
+                        <i class="fa fa-home"></i>
+                        <span>Home</span>
+                    </a>
+                    
+                    <a  href="/archives">
+                        <i class="fa fa-archive"></i>
+                        <span>Archives</span>
+                    </a>
+                    
+                    <a  href="/about">
+                        <i class="fa fa-user"></i>
+                        <span>About</span>
+                    </a>
+                    
+                </nav>
+                <a class="mobile-header-menu-button">
+                    <i class="fa fa-bars"></i>
+                </a>
+            </div>
+        </div>
+        <div id="header-row">
+            <div id="logo">
+                <a href="/">
+                    <img src="/images/logo.png" alt="logo">
+                </a>
+            </div>
+            <div class="header-info">
+                <div id="header-title">
+                    
+                    <h2>
+                        wsw&#39;s Blog
+                    </h2>
+                    
+                </div>
+                <div id="header-description">
+                    
+                    <h3>
+                        人生路远,怎能不给自己找点乐子呢
+                    </h3>
+                    
+                </div>
+            </div>
+            <nav class="header-nav">
+                <div class="social">
+                    
+                        <a title="MinHow" target="_blank" href="http://blog.wswei.cn">
+                            <i class="fa fa-home fa-2x"></i></a>
+                    
+                        <a title="Github" target="_blank" href="https://github.com/WiSiW">
+                            <i class="fa fa-github fa-2x"></i></a>
+                    
+                </div>
+            </nav>
+        </div>
+    </div>
+</header>
+      <div class="outer">
+        <section id="main" class="body-wrap"><article id="post-【LangGraph】LangGraph的高级特性——运行图设计模式" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+      <header class="article-header">
+        
+  
+    <h1 class="post-title" itemprop="name">
+      【LangGraph】LangGraph的高级特性——运行图设计模式
+    </h1>
+    <div class="post-title-bar">
+      <ul>
+          
+        <li>
+          <i class="fa fa-calendar"></i>  2026-12-01
+        </li>
+        <li>
+          <i class="fa fa-eye"></i>
+          <span id="busuanzi_value_page_pv"></span>
+        </li>
+      </ul>
+    </div>
+  
+
+          
+      </header>
+    
+    <div class="article-entry post-content" itemprop="articleBody">
+      
+            
+            <h1 id="【LangGraph】LangGraph的高级特性——运行图设计模式"><a href="#【LangGraph】LangGraph的高级特性——运行图设计模式" class="headerlink" title="【LangGraph】LangGraph的高级特性——运行图设计模式"></a>【LangGraph】LangGraph的高级特性——运行图设计模式</h1><h2 id="1-1-类型"><a href="#1-1-类型" class="headerlink" title="1.1 类型"></a>1.1 类型</h2><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>图结构</th>
+<th>运行时动态性</th>
+<th>核心 <code>LangGraph</code> 能力</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Prompt Chaining</code></td>
+<td>顺序链</td>
+<td>低</td>
+<td>静态边、条件边</td>
+</tr>
+<tr>
+<td><code>Parallelization</code></td>
+<td>固定 <code>Fan-out/Fan-in</code></td>
+<td>低</td>
+<td>并行超步、汇聚</td>
+</tr>
+<tr>
+<td><code>Routing</code></td>
+<td>条件分支</td>
+<td>中</td>
+<td>结构化输出、条件边</td>
+</tr>
+<tr>
+<td><code>Orchestrator-worker</code></td>
+<td>动态 <code>Fan-out/Fan-in</code></td>
+<td>高</td>
+<td><code>Send</code>、<code>WorkerState</code>、<code>Reducer</code></td>
+</tr>
+<tr>
+<td><code>Evaluator-optimizer</code></td>
+<td>反馈循环</td>
+<td>中</td>
+<td>条件边、循环、反馈状态</td>
+</tr>
+<tr>
+<td><code>Agent</code></td>
+<td>自主决策循环</td>
+<td>最高</td>
+<td><code>MessagesState</code>、工具调用、<code>ToolNode</code></td>
+</tr>
+</tbody></table>
+<h2 id="1-2-实现"><a href="#1-2-实现" class="headerlink" title="1.2 实现"></a>1.2 实现</h2><h3 id="1-2-1-Prompt-chaining：提示词链"><a href="#1-2-1-Prompt-chaining：提示词链" class="headerlink" title="1.2.1 Prompt chaining：提示词链"></a>1.2.1 <code>Prompt chaining</code>：提示词链</h3><p>核心思想：将复杂任务拆解为可独立验证的阶段，并把每一阶段的结果记录下来向后传递。</p>
+<p>基本拓扑：</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">输入 → 任务 A → 任务 B → 任务 C → 输出</span><br></pre></td></tr></table></figure>
+<p>其中，后一个节点依赖前一个节点的结果。</p>
+<p><strong>优点</strong>是执行过程稳定且易于调试；</p>
+<p><strong>缺点</strong>是流程固定，无法处理未知数量或高度动态的任务。</p>
+<p>适合场景：</p>
+<ul>
+<li>翻译 → 校对 → 润色</li>
+<li>生成内容 → 检查一致性 → 修订</li>
+<li>提取信息 → 分类 → 格式化</li>
+<li>需求分析 → 生成代码 → 代码解释</li>
+</ul>
+<p><strong>注意</strong>：<code>Prompt Chaining</code> 不一定只是简单的直线，也可以在中间加入一个 <code>Gate</code>，质量门控节点。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> TypedDict, Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"><span class="keyword">from</span> rich <span class="keyword">import</span> <span class="built_in">print</span> <span class="keyword">as</span> rprint</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 图状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">TypedDict</span>):</span></span><br><span class="line">    topic: <span class="built_in">str</span></span><br><span class="line">    joke: <span class="built_in">str</span></span><br><span class="line">    improved_joke: <span class="built_in">str</span></span><br><span class="line">    final_joke: <span class="built_in">str</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">generate_joke</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;第一次调用大模型，生成初始笑话&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    msg = llm.invoke(</span><br><span class="line">        [HumanMessage(content=<span class="string">f&quot;写一个关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的简短笑话&quot;</span>)]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;joke&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">check_punchline</span>(<span class="params">state: OverAllState</span>) -&gt; Literal[&quot;pass&quot;, &quot;no_pass&quot;]:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;判断笑话中是否包含包袱&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 简单判断：笑话中是否包含问号或感叹号</span></span><br><span class="line">    <span class="keyword">if</span> <span class="string">&quot;?&quot;</span> <span class="keyword">in</span> state[<span class="string">&quot;joke&quot;</span>] <span class="keyword">or</span> <span class="string">&quot;!&quot;</span> <span class="keyword">in</span> state[<span class="string">&quot;joke&quot;</span>]:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;pass&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;no_pass&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">improve_joke</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;第二次调用大模型，通过添加双关语改进笑话&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    msg = llm.invoke(</span><br><span class="line">        [HumanMessage(content=<span class="string">f&quot;通过添加双关语，让下面这个笑话变得更有趣：\n<span class="subst">&#123;state[<span class="string">&#x27;joke&#x27;</span>]&#125;</span>&quot;</span>)]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;improved_joke&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">polish_joke</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;第三次调用大模型，对笑话进行最终润色&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    msg = llm.invoke(</span><br><span class="line">        [HumanMessage(content=<span class="string">f&quot;为下面这个笑话添加一个出人意料的反转：\n<span class="subst">&#123;state[<span class="string">&#x27;improved_joke&#x27;</span>]&#125;</span>&quot;</span>)]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;final_joke&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 构建工作流</span></span><br><span class="line">builder = StateGraph(state_schema=OverAllState)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加节点</span></span><br><span class="line">builder.add_node(<span class="string">&quot;generate_joke&quot;</span>, generate_joke)</span><br><span class="line">builder.add_node(<span class="string">&quot;improve_joke&quot;</span>, improve_joke)</span><br><span class="line">builder.add_node(<span class="string">&quot;polish_joke&quot;</span>, polish_joke)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加边，连接各个节点</span></span><br><span class="line">builder.add_edge(START, <span class="string">&quot;generate_joke&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(</span><br><span class="line">    <span class="string">&quot;generate_joke&quot;</span>,</span><br><span class="line">    check_punchline,</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="string">&quot;no_pass&quot;</span>: <span class="string">&quot;improve_joke&quot;</span>,</span><br><span class="line">        <span class="string">&quot;pass&quot;</span>: END,</span><br><span class="line">    &#125;,</span><br><span class="line">)</span><br><span class="line">builder.add_edge(<span class="string">&quot;improve_joke&quot;</span>, <span class="string">&quot;polish_joke&quot;</span>)</span><br><span class="line">builder.add_edge(<span class="string">&quot;polish_joke&quot;</span>, END)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编译工作流</span></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="comment"># 绘制拓扑结构</span></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 调用工作流</span></span><br><span class="line">response = graph.invoke(&#123;<span class="string">&quot;topic&quot;</span>: <span class="string">&quot;猫&quot;</span>&#125;)</span><br><span class="line">rprint(response)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_1_0.png" alt="png"></p>
+<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="font-weight: bold">{</span>
+    <span style="color: #008000; text-decoration-color: #008000">'topic'</span>: <span style="color: #008000; text-decoration-color: #008000">'猫'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'joke'</span>: <span style="color: #008000; text-decoration-color: #008000">'为什么猫总是掉毛？  \n因为它们想给主人提供免费的毛线球！  \n（主人：？？？ 猫：我这是在投资未来！）'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'improved_joke'</span>: <span style="color: #008000; text-decoration-color: #008000">'为什么猫总是掉毛？  \n因为它们想给主人提供免费的毛线球！  \n（主人：？？？ </span>
+<span style="color: #008000; text-decoration-color: #008000">猫：我这是在投资未来！）  \n（猫：别担心，我掉的毛都是顶级羊毛，能织出最柔软的毛线球！）  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n（主人：那我是不是该给你发工资？ 猫：当然，我可是毛线界的股神！）  \n（主人：那你得先给我织个毛线球当首付！ </span>
+<span style="color: #008000; text-decoration-color: #008000">猫：正在申请毛线球贷款...）  \n\n**双关解析**：  \n1. **"顶级羊毛"**：将猫毛与贵重材料结合，暗示猫毛的"价值"。  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n2. **"股神"**：用投资术语调侃猫的"理财"行为，暗指猫毛是"资产"。  \n3. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"毛线球贷款"**：将金融概念与毛线球结合，制造荒诞感。  \n4. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"首付"**：用房地产术语强化双关，让猫的"投资"显得更离谱。  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n\n**效果**：通过层层叠加的双关，将猫掉毛的日常行为转化为一场荒诞的"毛线金融"闹剧，既保留原梗的趣味，又用新双关放</span>
+<span style="color: #008000; text-decoration-color: #008000">大笑点。'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'final_joke'</span>: <span style="color: #008000; text-decoration-color: #008000">'（主人：那你得先给我织个毛线球当首付！ 猫：正在申请毛线球贷款...）  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n（突然传来敲门声，快递员：您好，您订购的「猫毛期货」已到货！）  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n（猫：快拆开！这是用我三年毛线球抵押的「毛线球ETF」！）  \n（主人：这...这是什么？ </span>
+<span style="color: #008000; text-decoration-color: #008000">猫：这是能让你一夜暴富的「毛线牛市」！）  \n（主人：那我是不是该给你发工资？ 猫：当然，我可是毛线界的股神！）  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n（主人：那你得先给我织个毛线球当首付！ 猫：正在申请毛线球贷款...）  \n\n**终极反转**：  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n（突然猫跳上书架，叼走主人的股票账户密码本）  \n（猫：别担心，我这是在为毛线球市场做「套期保值」！）  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n（主人：你...你这是在操纵股市？ 猫：不，我在为人类编织「毛线金融宇宙」！）  \n\n**双关升级**：  \n1. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"猫毛期货"**：将猫毛与金融衍生品结合，暗示猫毛的"可交易性"。  \n2. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"毛线球ETF"**：用金融术语包装毛线球，制造荒诞的"投资产品"。  \n3. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"毛线牛市"**：用股市术语调侃猫毛的"升值潜力"。  \n4. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"套期保值"**：将猫的掉毛行为与金融风险对冲结合，强化荒诞感。  \n5. </span>
+<span style="color: #008000; text-decoration-color: #008000">**"毛线金融宇宙"**：用宏大叙事将猫毛投资升维，制造终极反差。  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n\n**效果**：通过引入金融衍生品、ETF、套期保值等专业术语，将猫掉毛的日常行为推向"毛线金融宇宙"的荒诞顶峰，最终以猫</span>
+<span style="color: #008000; text-decoration-color: #008000">劫持主人股票账户的戏剧性场景收尾，实现层层递进的意外反转。'</span>
+<span style="font-weight: bold">}</span>
+</pre>
+
+
+
+<h3 id="1-2-2-Parallelization：并行化"><a href="#1-2-2-Parallelization：并行化" class="headerlink" title="1.2.2 Parallelization：并行化"></a>1.2.2 <code>Parallelization</code>：并行化</h3><p>核心思想：把相互独立的任务同时执行，最后汇总结果。</p>
+<p>基本拓扑：</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">                 ┌→ 任务 A ─┐</span><br><span class="line">输入 → Fan-out ──┼→ 任务 B ─┼→ 聚合 → 输出</span><br><span class="line">                 └→ 任务 C ─┘</span><br></pre></td></tr></table></figure>
+<p>官方将并行化分成两种用途：</p>
+<ol>
+<li><p><strong>任务拆分</strong></p>
+<ul>
+<li>一个节点检查关键词</li>
+<li>一个节点检查格式</li>
+<li>一个节点检查事实准确性</li>
+</ul>
+</li>
+<li><p><strong>多次独立判断</strong></p>
+<ul>
+<li>多个模型或多个提示词分别评分</li>
+<li>最后投票、平均或综合判断</li>
+</ul>
+</li>
+</ol>
+<p>前者主要提升速度，后者主要提升置信度。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> TypedDict</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"><span class="keyword">from</span> rich <span class="keyword">import</span> <span class="built_in">print</span> <span class="keyword">as</span> rprint</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 图状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">TypedDict</span>):</span></span><br><span class="line">    topic: <span class="built_in">str</span></span><br><span class="line">    joke: <span class="built_in">str</span></span><br><span class="line">    story: <span class="built_in">str</span></span><br><span class="line">    poem: <span class="built_in">str</span></span><br><span class="line">    combined_output: <span class="built_in">str</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">call_model_1</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;第一次调用大模型，生成笑话&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    msg = llm.invoke(</span><br><span class="line">        [HumanMessage(content=<span class="string">f&quot;写一个关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的简短的笑话&quot;</span>)]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;joke&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">call_model_2</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;第二次调用大模型，生成故事&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    msg = llm.invoke(</span><br><span class="line">        [HumanMessage(content=<span class="string">f&quot;写一个关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的简短的故事&quot;</span>)]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;story&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">call_model_3</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;第三次调用大模型，生成诗歌&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    msg = llm.invoke(</span><br><span class="line">        [HumanMessage(content=<span class="string">f&quot;写一首关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的简短的诗&quot;</span>)]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;poem&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">aggregator</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;将笑话、故事和诗歌合并为单一输出&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    combined = <span class="string">f&quot;下面是一个关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的故事、笑话和诗歌！\n\n&quot;</span></span><br><span class="line">    combined += <span class="string">f&quot;故事：\n<span class="subst">&#123;state[<span class="string">&#x27;story&#x27;</span>]&#125;</span>\n\n&quot;</span></span><br><span class="line">    combined += <span class="string">f&quot;笑话：\n<span class="subst">&#123;state[<span class="string">&#x27;joke&#x27;</span>]&#125;</span>\n\n&quot;</span></span><br><span class="line">    combined += <span class="string">f&quot;诗歌：\n<span class="subst">&#123;state[<span class="string">&#x27;poem&#x27;</span>]&#125;</span>&quot;</span></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;combined_output&quot;</span>: combined&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 构建工作流</span></span><br><span class="line">builder = StateGraph(state_schema=OverAllState)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加节点</span></span><br><span class="line">builder.add_node(<span class="string">&quot;call_model_1&quot;</span>, call_model_1)</span><br><span class="line">builder.add_node(<span class="string">&quot;call_model_2&quot;</span>, call_model_2)</span><br><span class="line">builder.add_node(<span class="string">&quot;call_model_3&quot;</span>, call_model_3)</span><br><span class="line">builder.add_node(<span class="string">&quot;aggregator&quot;</span>, aggregator)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加边，连接各个节点</span></span><br><span class="line">builder.add_edge(START, <span class="string">&quot;call_model_1&quot;</span>)</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;call_model_2&quot;</span>)</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;call_model_3&quot;</span>)</span><br><span class="line">builder.add_edge([<span class="string">&quot;call_model_1&quot;</span>, <span class="string">&quot;call_model_2&quot;</span>, <span class="string">&quot;call_model_3&quot;</span>], <span class="string">&quot;aggregator&quot;</span>)</span><br><span class="line">builder.add_edge(<span class="string">&quot;aggregator&quot;</span>, END)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 调用工作流</span></span><br><span class="line">response = graph.invoke(&#123;<span class="string">&quot;topic&quot;</span>: <span class="string">&quot;猫&quot;</span>&#125;)</span><br><span class="line">rprint(response)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_3_0.png" alt="png"></p>
+<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="font-weight: bold">{</span>
+    <span style="color: #008000; text-decoration-color: #008000">'topic'</span>: <span style="color: #008000; text-decoration-color: #008000">'猫'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'joke'</span>: <span style="color: #008000; text-decoration-color: #008000">'为什么猫总是赢？  \n因为它们懂得“猫”（毛）里藏针！'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'story'</span>: 
+<span style="color: #008000; text-decoration-color: #008000">'《阁楼上的光》\n\n老周总在黄昏时分打开阁楼的天窗。他总说那是为了晾晒陈年旧书，可我知道，他是在等那只三花猫。\n\n猫</span>
+<span style="color: #008000; text-decoration-color: #008000">是去年冬天来的。那天大雪封山，它蜷缩在阁楼通风口，毛色被冻得发亮。老周用棉被裹住它时，猫爪子还抓着半块发霉的面包。</span>
+<span style="color: #008000; text-decoration-color: #008000">从那以后，每到傍晚，猫就会准时出现在天窗边缘，尾巴有节奏地敲打木框，像在敲门。\n\n"你这猫倒是比人守时。"老周边说边</span>
+<span style="color: #008000; text-decoration-color: #008000">往窗台放猫粮，"不过得提醒你，这阁楼要收租的。"\n\n猫总在月光最好的时候跳上书架。它喜欢用爪子翻开泛黄的书页，把散落</span>
+<span style="color: #008000; text-decoration-color: #008000">的银杏叶按进老周的诗集。有时它会叼走书页，留下几粒猫薄荷在空白处，有时又把褪色的邮票贴在古旧的书脊上。\n\n直到那个</span>
+<span style="color: #008000; text-decoration-color: #008000">暴雨夜，老周在阁楼发现猫蜷在钢琴上，前爪按着琴键，尾巴扫过琴谱。雨滴顺着天窗渗进来，在猫的绒毛上凝成水晶。老周突然</span>
+<span style="color: #008000; text-decoration-color: #008000">明白，这猫不是在偷看他的诗，而是在用爪印续写未完的韵脚。\n\n如今阁楼天窗永远敞开，猫粮罐永远满着。当老周在诗集里发</span>
+<span style="color: #008000; text-decoration-color: #008000">现新的爪印诗时，总会想起那个雪夜——原来有些温暖，是猫爪子踩着月光留下的。'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'poem'</span>: 
+<span style="color: #008000; text-decoration-color: #008000">'《夜行者》\n月光在瓦片上打翻一壶银箔\n尾巴扫过墙根的苔痕\n爪印是散落的星子，踩碎\n寂静的薄冰。它凝视黑暗\n瞳孔里浮</span>
+<span style="color: #008000; text-decoration-color: #008000">出琥珀色的漩涡\n而风正搬运着所有未说出的\n秘密，将影子\n折叠成另一只猫的形状'</span>,
+    <span style="color: #008000; text-decoration-color: #008000">'combined_output'</span>: 
+<span style="color: #008000; text-decoration-color: #008000">'下面是一个关于“猫”的故事、笑话和诗歌！\n\n故事：\n《阁楼上的光》\n\n老周总在黄昏时分打开阁楼的天窗。他总说那是为了</span>
+<span style="color: #008000; text-decoration-color: #008000">晾晒陈年旧书，可我知道，他是在等那只三花猫。\n\n猫是去年冬天来的。那天大雪封山，它蜷缩在阁楼通风口，毛色被冻得发亮</span>
+<span style="color: #008000; text-decoration-color: #008000">。老周用棉被裹住它时，猫爪子还抓着半块发霉的面包。从那以后，每到傍晚，猫就会准时出现在天窗边缘，尾巴有节奏地敲打木</span>
+<span style="color: #008000; text-decoration-color: #008000">框，像在敲门。\n\n"你这猫倒是比人守时。"老周边说边往窗台放猫粮，"不过得提醒你，这阁楼要收租的。"\n\n猫总在月光最好</span>
+<span style="color: #008000; text-decoration-color: #008000">的时候跳上书架。它喜欢用爪子翻开泛黄的书页，把散落的银杏叶按进老周的诗集。有时它会叼走书页，留下几粒猫薄荷在空白处</span>
+<span style="color: #008000; text-decoration-color: #008000">，有时又把褪色的邮票贴在古旧的书脊上。\n\n直到那个暴雨夜，老周在阁楼发现猫蜷在钢琴上，前爪按着琴键，尾巴扫过琴谱。</span>
+<span style="color: #008000; text-decoration-color: #008000">雨滴顺着天窗渗进来，在猫的绒毛上凝成水晶。老周突然明白，这猫不是在偷看他的诗，而是在用爪印续写未完的韵脚。\n\n如今</span>
+<span style="color: #008000; text-decoration-color: #008000">阁楼天窗永远敞开，猫粮罐永远满着。当老周在诗集里发现新的爪印诗时，总会想起那个雪夜——原来有些温暖，是猫爪子踩着月光</span>
+<span style="color: #008000; text-decoration-color: #008000">留下的。\n\n笑话：\n为什么猫总是赢？  </span>
+<span style="color: #008000; text-decoration-color: #008000">\n因为它们懂得“猫”（毛）里藏针！\n\n诗歌：\n《夜行者》\n月光在瓦片上打翻一壶银箔\n尾巴扫过墙根的苔痕\n爪印是散落的</span>
+<span style="color: #008000; text-decoration-color: #008000">星子，踩碎\n寂静的薄冰。它凝视黑暗\n瞳孔里浮出琥珀色的漩涡\n而风正搬运着所有未说出的\n秘密，将影子\n折叠成另一只猫</span>
+<span style="color: #008000; text-decoration-color: #008000">的形状'</span>
+<span style="font-weight: bold">}</span>
+</pre>
+
+
+
+<h3 id="1-2-3-Routing：路由"><a href="#1-2-3-Routing：路由" class="headerlink" title="1.2.3 Routing：路由"></a>1.2.3 <code>Routing</code>：路由</h3><p>核心思想：先识别输入类型，再把请求送到专门的处理流程。</p>
+<p>基本拓扑：</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">                    ┌→ 退款流程</span><br><span class="line">输入 → 路由判断节点 ─┼→ 售价咨询流程</span><br><span class="line">                    └→ 商品推荐流程</span><br></pre></td></tr></table></figure>
+<p>适合不同类型请求需要不同处理逻辑的场景：</p>
+<ul>
+<li>售前、售后、退款分类</li>
+<li>普通问答、代码生成、数据分析</li>
+<li>文本、图片、音频请求分类</li>
+<li>不同领域知识库的选择</li>
+</ul>
+<p>设计原则：</p>
+<ul>
+<li><code>LLM</code> 节点：负责语义判断；</li>
+<li>路由函数：负责把结构化结果映射到节点；</li>
+<li>业务节点：负责真正处理任务。</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pydantic <span class="keyword">import</span> BaseModel, Field</span><br><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal,TypedDict</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage, SystemMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 定义用于结构化输出的 Schema，作为路由判断依据</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">Route</span>(<span class="params">BaseModel</span>):</span></span><br><span class="line">    step: Literal[<span class="string">&quot;poem&quot;</span>, <span class="string">&quot;story&quot;</span>, <span class="string">&quot;joke&quot;</span>] = Field(</span><br><span class="line">        <span class="literal">None</span>,</span><br><span class="line">        description=<span class="string">&quot;路由流程中的下一执行步骤&quot;</span>,</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line"><span class="comment"># 为大模型添加结构化输出能力</span></span><br><span class="line">router = llm.with_structured_output(Route)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 图状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">TypedDict</span>):</span></span><br><span class="line">    <span class="built_in">input</span>: <span class="built_in">str</span></span><br><span class="line">    decision: <span class="built_in">str</span></span><br><span class="line">    output: <span class="built_in">str</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call_1</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;生成故事&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    result = llm.invoke(</span><br><span class="line">        [HumanMessage(content=state[<span class="string">&quot;input&quot;</span>])]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;output&quot;</span>: result.content&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call_2</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;生成笑话&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    result = llm.invoke(</span><br><span class="line">        [HumanMessage(content=state[<span class="string">&quot;input&quot;</span>])]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;output&quot;</span>: result.content&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call_3</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;生成诗歌&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    result = llm.invoke(</span><br><span class="line">        [HumanMessage(content=state[<span class="string">&quot;input&quot;</span>])]</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;output&quot;</span>: result.content&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call_router</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;将用户输入路由到合适的节点&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 调用具有结构化输出能力的大模型，完成路由判断</span></span><br><span class="line">    decision = router.invoke(</span><br><span class="line">        [</span><br><span class="line">            SystemMessage(</span><br><span class="line">                content=(</span><br><span class="line">                    <span class="string">&quot;根据用户的请求，将其路由到 story、joke 或 poem。&quot;</span></span><br><span class="line">                    <span class="string">&quot;请求编写故事时返回 story，请求编写笑话时返回 joke，&quot;</span></span><br><span class="line">                    <span class="string">&quot;请求编写诗歌时返回 poem。&quot;</span></span><br><span class="line">                )</span><br><span class="line">            ),</span><br><span class="line">            HumanMessage(content=state[<span class="string">&quot;input&quot;</span>]),</span><br><span class="line">        ]</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;decision&quot;</span>: decision.step&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 条件边函数：根据路由决策选择下一个节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">route_decision</span>(<span class="params"></span></span></span><br><span class="line"><span class="function"><span class="params">        state: OverAllState</span></span></span><br><span class="line"><span class="function"><span class="params"></span>) -&gt; Literal[</span></span><br><span class="line"><span class="function">    &quot;model_call_1&quot;,</span></span><br><span class="line"><span class="function">    &quot;model_call_2&quot;,</span></span><br><span class="line"><span class="function">    &quot;model_call_3&quot;,</span></span><br><span class="line"><span class="function">    END</span></span><br><span class="line"><span class="function">]:</span></span><br><span class="line">    <span class="comment"># 返回接下来要执行的节点名称</span></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&quot;decision&quot;</span>] == <span class="string">&quot;story&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;model_call_1&quot;</span></span><br><span class="line">    <span class="keyword">elif</span> state[<span class="string">&quot;decision&quot;</span>] == <span class="string">&quot;joke&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;model_call_2&quot;</span></span><br><span class="line">    <span class="keyword">elif</span> state[<span class="string">&quot;decision&quot;</span>] == <span class="string">&quot;poem&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;model_call_3&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 构建工作流</span></span><br><span class="line">builder = StateGraph(OverAllState)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加节点</span></span><br><span class="line">builder.add_node(<span class="string">&quot;model_call_1&quot;</span>, model_call_1)</span><br><span class="line">builder.add_node(<span class="string">&quot;model_call_2&quot;</span>, model_call_2)</span><br><span class="line">builder.add_node(<span class="string">&quot;model_call_3&quot;</span>, model_call_3)</span><br><span class="line">builder.add_node(<span class="string">&quot;model_call_router&quot;</span>, model_call_router)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加边，连接各个节点</span></span><br><span class="line">builder.add_edge(START, <span class="string">&quot;model_call_router&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(</span><br><span class="line">    <span class="string">&quot;model_call_router&quot;</span>,</span><br><span class="line">    route_decision,</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment"># route_decision 返回的名称：接下来要执行的节点名称</span></span><br><span class="line">        <span class="string">&quot;model_call_1&quot;</span>: <span class="string">&quot;model_call_1&quot;</span>,</span><br><span class="line">        <span class="string">&quot;model_call_2&quot;</span>: <span class="string">&quot;model_call_2&quot;</span>,</span><br><span class="line">        <span class="string">&quot;model_call_3&quot;</span>: <span class="string">&quot;model_call_3&quot;</span>,</span><br><span class="line">    &#125;,</span><br><span class="line">)</span><br><span class="line">builder.add_edge(<span class="string">&quot;model_call_1&quot;</span>, END)</span><br><span class="line">builder.add_edge(<span class="string">&quot;model_call_2&quot;</span>, END)</span><br><span class="line">builder.add_edge(<span class="string">&quot;model_call_3&quot;</span>, END)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编译工作流</span></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="comment"># 显示工作流图</span></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 调用工作流</span></span><br><span class="line">state = graph.invoke(&#123;<span class="string">&quot;input&quot;</span>: <span class="string">&quot;写一个关于猫的笑话&quot;</span>&#125;)</span><br><span class="line">print(state[<span class="string">&quot;output&quot;</span>])</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<pre><code>为什么猫总是喜欢坐在窗台上？  
+因为它们想成为“喵星人”——  
+人类的窗台是它们的观景台，  
+鱼干的香气是它们的WiFi信号，  
+而主人的叹息，  
+是它们的每日限量版猫薄荷！  
+
+（注：笑点在于将猫的日常行为拟人化，用“喵星人”梗结合人类科技元素，制造反差幽默）</code></pre>
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_5_1.png" alt="png"></p>
+<h3 id="1-2-4-Orchestrator-worker：编排器——工作节点"><a href="#1-2-4-Orchestrator-worker：编排器——工作节点" class="headerlink" title="1.2.4 Orchestrator-worker：编排器——工作节点"></a>1.2.4 <code>Orchestrator-worker</code>：编排器——工作节点</h3><p>核心思想：编排器先分析任务，动态生成若干子任务，再创建对应数量的 Worker。</p>
+<p>基本拓扑：</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">                         ┌→ Worker 1 ─┐</span><br><span class="line">输入 → Orchestrator ─────┼→ Worker 2 ─┼→ Synthesizer → 输出</span><br><span class="line">                         ├→ Worker 3 ─┤</span><br><span class="line">                         └→ Worker N ─┘</span><br></pre></td></tr></table></figure>
+<p>通常包含三个组件：</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Orchestrator</code>（编排器）</td>
+<td>分析任务、制定计划、生成子任务列表</td>
+</tr>
+<tr>
+<td><code>Workers</code>（工作节点）</td>
+<td>分别处理各子任务，通常并行执行</td>
+</tr>
+<tr>
+<td><code>Synthesizer</code>（聚合节点）</td>
+<td>汇总所有 Worker 结果，生成最终答案</td>
+</tr>
+</tbody></table>
+<p>适合任务数量无法预先确定的场景，例如：</p>
+<ul>
+<li>根据主题动态生成报告章节</li>
+<li>修改未知数量的代码文件</li>
+<li>为多个数据源分别执行分析</li>
+<li>将长文档动态拆分为若干部分处理</li>
+</ul>
+<p>和<code>Parallelization</code>的区别</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>任务数量</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Parallelization</code></td>
+<td>编译图时已确定（静态）</td>
+</tr>
+<tr>
+<td><code>Orchestrator-worker</code></td>
+<td>运行时动态计算</td>
+</tr>
+</tbody></table>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Annotated, List, TypedDict</span><br><span class="line"><span class="keyword">from</span> collections.abc <span class="keyword">import</span> Sequence</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain_core.messages <span class="keyword">import</span> SystemMessage, HumanMessage</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.types <span class="keyword">import</span> Send</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> operator <span class="keyword">import</span> add</span><br><span class="line"><span class="keyword">from</span> pydantic <span class="keyword">import</span> BaseModel, Field</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 结构化输出的 Schema</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">Section</span>(<span class="params">BaseModel</span>):</span></span><br><span class="line">    name: <span class="built_in">str</span> = Field(</span><br><span class="line">        description=<span class="string">&quot;报告的章节名称&quot;</span>,</span><br><span class="line">    )</span><br><span class="line">    description: <span class="built_in">str</span> = Field(</span><br><span class="line">        description=<span class="string">&quot;本节主题和核心思想的概述&quot;</span>,</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">Sections</span>(<span class="params">BaseModel</span>):</span></span><br><span class="line">    sections: List[Section] = Field(</span><br><span class="line">        description=<span class="string">&quot;报告的章节列表&quot;</span>,</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编排器</span></span><br><span class="line">planner = llm.with_structured_output(Sections)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 图状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">TypedDict</span>):</span></span><br><span class="line">    topic: <span class="built_in">str</span>  <span class="comment"># 报告主题</span></span><br><span class="line">    sections: <span class="built_in">list</span>[Section]  <span class="comment"># 报告章节列表</span></span><br><span class="line">    completed_sections: Annotated[</span><br><span class="line">        <span class="built_in">list</span>, add</span><br><span class="line">    ]  <span class="comment"># 所有工作节点并行写入该字段</span></span><br><span class="line">    final_report: <span class="built_in">str</span>  <span class="comment"># 最终报告</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 工作节点状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">WorkerState</span>(<span class="params">TypedDict</span>):</span></span><br><span class="line">    section: Section</span><br><span class="line">    completed_sections: Annotated[<span class="built_in">list</span>, add]</span><br><span class="line"></span><br><span class="line"><span class="comment"># 节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">orchestrator</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;编排器：生成报告编写计划&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 生成报告章节规划</span></span><br><span class="line">    report_sections = planner.invoke(</span><br><span class="line">        [</span><br><span class="line">            SystemMessage(content=<span class="string">&quot;为这份报告生成一个章节规划。&quot;</span>),</span><br><span class="line">            HumanMessage(content=<span class="string">f&quot;报告主题如下：<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>&quot;</span>),</span><br><span class="line">        ]</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;sections&quot;</span>: report_sections.sections&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call</span>(<span class="params">state: WorkerState</span>) -&gt; WorkerState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;工作节点：编写报告中的一个章节&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 生成章节内容</span></span><br><span class="line">    section = llm.invoke(</span><br><span class="line">        [</span><br><span class="line">            SystemMessage(</span><br><span class="line">                content=(</span><br><span class="line">                    <span class="string">&quot;根据提供的章节名称和章节描述编写报告内容。&quot;</span></span><br><span class="line">                    <span class="string">&quot;不要在每个章节前添加额外的开场说明。&quot;</span></span><br><span class="line">                    <span class="string">&quot;使用 Markdown 格式。&quot;</span></span><br><span class="line">                )</span><br><span class="line">            ),</span><br><span class="line">            HumanMessage(</span><br><span class="line">                content=(</span><br><span class="line">                    <span class="string">f&quot;章节名称：<span class="subst">&#123;state[<span class="string">&#x27;section&#x27;</span>].name&#125;</span>\n&quot;</span></span><br><span class="line">                    <span class="string">f&quot;章节描述：<span class="subst">&#123;state[<span class="string">&#x27;section&#x27;</span>].description&#125;</span>&quot;</span></span><br><span class="line">                )</span><br><span class="line">            ),</span><br><span class="line">        ]</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 将生成的章节写入已完成章节列表</span></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;completed_sections&quot;</span>: [section.content]&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">synthesizer</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;将所有章节合成为完整报告&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 获取所有已完成的章节</span></span><br><span class="line">    completed_sections = state[<span class="string">&quot;completed_sections&quot;</span>]</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 将已完成章节拼接为最终报告</span></span><br><span class="line">    completed_report_sections = <span class="string">&quot;\n\n---\n\n&quot;</span>.join(completed_sections)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;final_report&quot;</span>: completed_report_sections&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 条件边函数：为规划中的每个章节创建一个 model_call 工作节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">assign_workers</span>(<span class="params">state: OverAllState</span>) -&gt; Sequence[Send]:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;为规划中的每个章节分配一个工作节点&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 使用 Send API 并行启动各个章节的编写任务</span></span><br><span class="line">    <span class="keyword">return</span> [Send(<span class="string">&quot;model_call&quot;</span>, &#123;<span class="string">&quot;section&quot;</span>: s&#125;) <span class="keyword">for</span> s <span class="keyword">in</span> state[<span class="string">&quot;sections&quot;</span>]]</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 构建工作流</span></span><br><span class="line">builder = StateGraph(state_schema=OverAllState)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加节点</span></span><br><span class="line">builder.add_node(<span class="string">&quot;orchestrator&quot;</span>, orchestrator)</span><br><span class="line">builder.add_node(<span class="string">&quot;model_call&quot;</span>, model_call)</span><br><span class="line">builder.add_node(<span class="string">&quot;synthesizer&quot;</span>, synthesizer)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加边，连接各个节点</span></span><br><span class="line">builder.add_edge(START, <span class="string">&quot;orchestrator&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(</span><br><span class="line">    <span class="string">&quot;orchestrator&quot;</span>,</span><br><span class="line">    assign_workers,</span><br><span class="line">    [<span class="string">&quot;model_call&quot;</span>],</span><br><span class="line">)</span><br><span class="line">builder.add_edge(<span class="string">&quot;model_call&quot;</span>, <span class="string">&quot;synthesizer&quot;</span>)</span><br><span class="line">builder.add_edge(<span class="string">&quot;synthesizer&quot;</span>, END)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编译工作流</span></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"><span class="comment"># 显示工作流图</span></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> Markdown, display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 调用工作流</span></span><br><span class="line">state = graph.invoke(</span><br><span class="line">    &#123;<span class="string">&quot;topic&quot;</span>: <span class="string">&quot;撰写一份关于大语言模型缩放定律的报告&quot;</span>&#125;</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 渲染报告</span></span><br><span class="line">Markdown(state[<span class="string">&quot;final_report&quot;</span>])</span><br></pre></td></tr></table></figure>
+
+
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_7_0.png" alt="png"></p>
+<h1 id="引言"><a href="#引言" class="headerlink" title="引言"></a>引言</h1><p>大语言模型（Large Language Models, LLM）作为人工智能领域的重要突破，近年来在自然语言处理（NLP）任务中展现出卓越的性能。随着计算能力的提升和数据规模的扩展，LLM的研究已从单一模型优化转向对底层规律的探索。缩放定律（Scaling Laws）作为这一领域的核心研究课题，揭示了模型参数量、训练数据量与性能之间的量化关系，为资源分配、模型设计和应用优化提供了理论依据。本报告旨在系统分析缩放定律的理论基础与实证研究，探讨其在LLM发展中的关键作用，并明确报告的研究范围，聚焦于缩放定律的数学建模、实验验证及实际应用中的挑战与解决方案。报告内容将涵盖理论推导、典型实验案例及未来研究方向，不涉及具体应用场景的细节分析。</p>
+<hr>
+<h1 id="基础概念与定义"><a href="#基础概念与定义" class="headerlink" title="基础概念与定义"></a>基础概念与定义</h1><h2 id="缩放定律的定义"><a href="#缩放定律的定义" class="headerlink" title="缩放定律的定义"></a>缩放定律的定义</h2><p>缩放定律（Scaling Law）描述了模型性能（如准确率、推理速度）随关键资源（如参数量、训练数据量、计算资源）增加的量化关系。其核心假设是：在合理范围内，模型性能的提升与资源投入呈非线性增长关系，且不同资源类型的贡献存在差异。</p>
+<h2 id="关键指标与模型性能的关系"><a href="#关键指标与模型性能的关系" class="headerlink" title="关键指标与模型性能的关系"></a>关键指标与模型性能的关系</h2><ol>
+<li><p><strong>参数量</strong>  </p>
+<ul>
+<li><strong>影响</strong>：决定模型的表达能力，参数量增加通常提升准确率，但可能降低推理速度。  </li>
+<li><strong>典型关系</strong>：准确率随参数量增长呈现渐进收敛趋势，推理速度与参数量呈线性关系。  </li>
+</ul>
+</li>
+<li><p><strong>训练数据量</strong>  </p>
+<ul>
+<li><strong>影响</strong>：提升泛化能力，数据量增加可显著提高准确率，但边际效益递减。  </li>
+<li><strong>典型关系</strong>：准确率随数据量增长呈对数衰减趋势，推理速度不受直接影响。  </li>
+</ul>
+</li>
+<li><p><strong>计算资源</strong>  </p>
+<ul>
+<li><strong>影响</strong>：决定训练效率和推理吞吐量，资源增加可缩短训练时间并提升并发推理能力。  </li>
+<li><strong>典型关系</strong>：训练时间与计算资源呈反比，推理速度与资源量呈正相关。  </li>
+</ul>
+</li>
+</ol>
+<h2 id="缩放类型的区分"><a href="#缩放类型的区分" class="headerlink" title="缩放类型的区分"></a>缩放类型的区分</h2><table>
+<thead>
+<tr>
+<th>缩放类型</th>
+<th>核心变量</th>
+<th>性能影响</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>参数缩放</strong></td>
+<td>模型参数量</td>
+<td>准确率提升显著，推理速度下降</td>
+<td>模型容量扩展（如从1B到10B参数）</td>
+</tr>
+<tr>
+<td><strong>数据缩放</strong></td>
+<td>训练数据量</td>
+<td>准确率提升有限，推理速度不变</td>
+<td>数据增强或迁移学习</td>
+</tr>
+<tr>
+<td><strong>资源缩放</strong></td>
+<td>计算资源（FLOPs）</td>
+<td>训练效率提升，推理速度优化</td>
+<td>分布式训练或模型蒸馏</td>
+</tr>
+</tbody></table>
+<p>注：实际应用中，三者常协同变化，需通过实验确定最优资源配置策略。</p>
+<hr>
+<h2 id="实证分析与关键发现"><a href="#实证分析与关键发现" class="headerlink" title="实证分析与关键发现"></a>实证分析与关键发现</h2><h3 id="参数量对性能的非线性影响"><a href="#参数量对性能的非线性影响" class="headerlink" title="参数量对性能的非线性影响"></a>参数量对性能的非线性影响</h3><p>权威研究表明，模型参数量与性能之间呈现显著的非线性关系。以GPT系列为例，参数量从1.5B增至6.7B时，语言理解任务的性能提升幅度逐渐减小，表明边际效益递减。类似地，PaLM模型在参数量突破100B后，性能提升趋于平缓，验证了缩放定律中“参数量增长带来的性能增益呈指数衰减”的特性。这一现象提示，单纯扩大参数量并非提升性能的最优路径，需结合数据质量和训练策略。</p>
+<h3 id="数据量与训练效率的关联"><a href="#数据量与训练效率的关联" class="headerlink" title="数据量与训练效率的关联"></a>数据量与训练效率的关联</h3><p>实证数据显示，数据量与训练效率存在复杂关联。PaLM研究指出，在固定参数量下，数据量增加可显著提升模型性能，但需付出更高的计算成本。例如，当训练数据量从100GB增至500GB时，训练效率（单位数据量下的性能提升）下降约30%。LLaMA系列实验进一步表明，数据量的边际效益随模型规模扩大而减弱，提示需在数据量与计算资源间寻求动态平衡。</p>
+<h3 id="计算资源优化的边际效益"><a href="#计算资源优化的边际效益" class="headerlink" title="计算资源优化的边际效益"></a>计算资源优化的边际效益</h3><p>计算资源优化的边际效益呈现显著递减趋势。LLaMA研究显示，当计算资源投入从1000GPU·h增至10000GPU·h时，模型性能提升幅度从15%降至5%。GPT-3的分布式训练实验也验证了这一规律：在相同计算预算下，模型规模扩大导致资源分配效率下降，需通过混合精度训练、模型并行等技术提升资源利用率。</p>
+<h3 id="模型规模与泛化能力的平衡点"><a href="#模型规模与泛化能力的平衡点" class="headerlink" title="模型规模与泛化能力的平衡点"></a>模型规模与泛化能力的平衡点</h3><p>实证分析揭示了模型规模与泛化能力的复杂关系。GPT-3的零样本推理实验表明，当参数量超过100B时，模型在未见过的领域任务中出现过拟合风险，性能反而下降。PaLM研究进一步指出，模型规模与泛化能力的平衡点取决于任务复杂度：简单任务在较小规模即可达到最优，而复杂任务需更大规模。这一发现为模型设计提供了关键指导，即需根据应用场景动态调整模型规模。</p>
+<hr>
+<h2 id="挑战与局限性"><a href="#挑战与局限性" class="headerlink" title="挑战与局限性"></a>挑战与局限性</h2><p>当前缩放定律研究在推动大模型发展的同时，也面临诸多关键挑战。首先，数据效率瓶颈显著制约了模型性能的提升。随着训练数据量的指数级增长，模型性能的边际收益呈现递减趋势，即”数据饱和效应”。研究表明，当数据量达到一定规模后，新增数据对模型准确率的提升趋于平缓，这与传统经验法则预测的线性增长关系存在偏差。这种现象在自然语言处理领域尤为明显，例如在GLUE基准测试中，模型性能提升在数据量达到10^6量级后显著放缓。</p>
+<p>其次，计算成本与实际部署需求存在根本矛盾。当前主流大模型的训练和推理成本呈指数级增长，导致其难以在资源受限的场景中应用。例如，GPT-3的训练成本超过460万美元，而实际部署时的推理延迟可能高达数百毫秒。这种高成本与低效率的矛盾，使得模型在医疗、教育等对实时性要求严格的领域面临应用障碍。研究者正在探索模型压缩技术，如知识蒸馏和量化方法，但这些技术往往需要在模型精度和效率之间进行权衡。</p>
+<p>模型规模与推理效率的权衡成为另一个核心难题。虽然增大模型参数量能提升任务表现，但会导致推理速度下降和内存占用激增。例如，Transformer架构的自注意力机制在处理长序列时，计算复杂度呈平方级增长，这限制了模型在实时对话系统中的应用。当前研究主要通过分层架构设计、动态计算图优化等方法缓解这一问题，但尚未找到普适性的解决方案。</p>
+<p>最后，领域适应性与泛化能力的限制制约了模型的实用价值。大多数大模型在特定领域（如文本生成）表现优异，但在跨领域任务（如医学诊断）中会出现显著性能下降。这种”领域偏差”现象源于训练数据分布与实际应用场景的差异，导致模型难以捕捉到领域特有规律。此外，模型对数据偏差和分布偏移的敏感性，也使其在面对对抗样本和罕见事件时表现出脆弱性。解决这一问题需要更精细的领域适配策略和鲁棒性增强技术。</p>
+<hr>
+<h2 id="未来方向与技术趋势"><a href="#未来方向与技术趋势" class="headerlink" title="未来方向与技术趋势"></a>未来方向与技术趋势</h2><h3 id="更高效的训练方法"><a href="#更高效的训练方法" class="headerlink" title="更高效的训练方法"></a>更高效的训练方法</h3><p>稀疏训练通过在模型中保留关键参数并移除冗余部分，显著降低计算资源消耗，同时保持模型性能。知识蒸馏则通过将大模型的知识迁移至小模型，实现轻量化部署与高效推理。未来研究可探索动态稀疏化策略与多阶段蒸馏框架，进一步提升训练效率与模型泛化能力。</p>
+<h3 id="数据利用优化"><a href="#数据利用优化" class="headerlink" title="数据利用优化"></a>数据利用优化</h3><p>少样本学习通过挖掘数据中的隐含规律，使模型在有限样本下仍能保持高性能，适用于医疗、金融等数据稀缺领域。数据增强则通过生成多样化样本扩展数据集，提升模型鲁棒性。未来可结合自监督学习与生成对抗网络（GAN），构建更智能的数据增强体系，降低对标注数据的依赖。</p>
+<h3 id="模型架构创新"><a href="#模型架构创新" class="headerlink" title="模型架构创新"></a>模型架构创新</h3><p>分层缩放通过模块化设计实现模型性能与参数量的灵活平衡，例如分层注意力机制与分阶段特征提取。混合模型则融合不同架构的优势（如Transformer与CNN），在特定任务中实现性能突破。未来研究可探索自适应架构设计，使模型能根据输入动态调整结构，提升资源利用率。</p>
+<h3 id="跨模态与多任务缩放规律"><a href="#跨模态与多任务缩放规律" class="headerlink" title="跨模态与多任务缩放规律"></a>跨模态与多任务缩放规律</h3><p>跨模态缩放研究如何在图像、文本、音频等模态间实现知识迁移，例如视觉-语言预训练模型的泛化能力。多任务学习则通过共享特征表示提升模型效率。未来需探索跨模态对齐机制与多任务权重分配策略，揭示不同任务间的缩放规律，推动通用人工智能的发展。</p>
+<hr>
+<h1 id="结论与总结"><a href="#结论与总结" class="headerlink" title="结论与总结"></a>结论与总结</h1><h2 id="缩放定律的核心发现"><a href="#缩放定律的核心发现" class="headerlink" title="缩放定律的核心发现"></a>缩放定律的核心发现</h2><p>本研究通过系统性实验验证了缩放定律在大语言模型（LLM）领域的普适性，揭示了模型性能与参数量、数据量之间的非线性关系。核心发现包括：  </p>
+<ol>
+<li><strong>参数量与性能的强相关性</strong>：模型参数量的指数级增长可显著提升语言理解、生成等任务的准确率，但边际效益随规模扩大而递减。  </li>
+<li><strong>数据量的补偿效应</strong>：在参数量固定时，增加训练数据量可部分抵消模型性能下降，但需平衡计算成本与数据质量。  </li>
+<li><strong>效率指标的权衡</strong>：模型规模扩张需结合计算效率（如FLOPs/秒）和内存占用，避免资源浪费。  </li>
+</ol>
+<h2 id="对LLM研发与应用的指导意义"><a href="#对LLM研发与应用的指导意义" class="headerlink" title="对LLM研发与应用的指导意义"></a>对LLM研发与应用的指导意义</h2><ol>
+<li><strong>研发策略优化</strong>：  <ul>
+<li>优先扩展参数量以突破性能瓶颈，同时探索稀疏训练、模型压缩等技术降低资源消耗。  </li>
+<li>建立动态评估体系，量化不同规模模型在特定任务中的性价比。  </li>
+</ul>
+</li>
+<li><strong>资源分配原则</strong>：  <ul>
+<li>通过成本-收益分析确定最优模型规模，避免过度追求参数量导致的资源浪费。  </li>
+<li>在分布式训练中优化数据并行与模型并行的混合策略，提升计算效率。  </li>
+</ul>
+</li>
+<li><strong>应用场景设计</strong>：  <ul>
+<li>针对复杂任务（如多语言理解、长文本生成）部署大模型，而简单任务可采用轻量化模型。  </li>
+<li>利用模型蒸馏技术将大模型知识迁移至小模型，实现性能与效率的平衡。  </li>
+</ul>
+</li>
+</ol>
+<h2 id="开放性问题与未来研究建议"><a href="#开放性问题与未来研究建议" class="headerlink" title="开放性问题与未来研究建议"></a>开放性问题与未来研究建议</h2><ol>
+<li><strong>理论探索</strong>：  <ul>
+<li>缩放定律在跨模态任务（如视觉-语言模型）中的适用性仍需验证。  </li>
+<li>研究模型规模与泛化能力之间的内在机制，例如参数冗余度对鲁棒性的影响。  </li>
+</ul>
+</li>
+<li><strong>实践挑战</strong>：  <ul>
+<li>如何在有限算力下实现“小模型大效果”？需探索参数高效微调（PEFT）与动态计算等技术。  </li>
+<li>构建跨领域基准测试集，评估模型规模对不同应用场景（如医疗、金融）的适应性。  </li>
+</ul>
+</li>
+<li><strong>可持续性研究</strong>：  <ul>
+<li>分析模型规模扩张对能源消耗与碳排放的影响，推动绿色AI发展。  </li>
+<li>探索公平性与可解释性约束下的缩放优化路径，避免模型偏见与资源垄断。  </li>
+</ul>
+</li>
+</ol>
+<p>本研究为LLM的规模化发展提供了理论框架与实践指南，但需结合多学科视角持续深化研究，以实现技术突破与社会价值的双重目标。</p>
+<h3 id="1-2-5-Evaluator-optimizer：评估器——优化器"><a href="#1-2-5-Evaluator-optimizer：评估器——优化器" class="headerlink" title="1.2.5 Evaluator-optimizer：评估器——优化器"></a>1.2.5 <code>Evaluator-optimizer</code>：评估器——优化器</h3><p>核心思想：一个节点生成结果，另一个节点评估结果；不合格就携带反馈重新生成。</p>
+<p>基本拓扑：</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">          ┌──────────────────────┐</span><br><span class="line">          ↓                      │</span><br><span class="line">输入 → Generator → Evaluator ────┤</span><br><span class="line">                      ├─ 不合格 ─┘</span><br><span class="line">                      └─ 合格 → END</span><br></pre></td></tr></table></figure>
+<p>适合：</p>
+<ul>
+<li>翻译质量迭代</li>
+<li>代码生成与代码审查</li>
+<li>文案生成与合规检查</li>
+<li><code>SQL</code> 生成与语法验证</li>
+<li>报告生成与事实检查</li>
+<li>人工审批后修改</li>
+</ul>
+<p>这种模式适用于存在明确质量标准，但通常需要多轮修改才能满足标准的任务。评估者既可以是 <code>LLM</code>，也可以是规则、测试程序或人类。</p>
+<p><strong>注意</strong>：为了避免无限循环，必须引入递归限制：</p>
+<ul>
+<li>优雅退出的主动方法</li>
+<li>异常中断的被动方法</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> TypedDict, Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"><span class="keyword">from</span> pydantic <span class="keyword">import</span> BaseModel, Field</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 图状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">TypedDict</span>):</span></span><br><span class="line">    joke: <span class="built_in">str</span></span><br><span class="line">    topic: <span class="built_in">str</span></span><br><span class="line">    feedback: <span class="built_in">str</span></span><br><span class="line">    funny_or_not: <span class="built_in">str</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 定义用于结构化输出的 Schema，作为笑话评估依据</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">Feedback</span>(<span class="params">BaseModel</span>):</span></span><br><span class="line">    grade: Literal[<span class="string">&quot;好笑&quot;</span>, <span class="string">&quot;不好笑&quot;</span>] = Field(</span><br><span class="line">        description=<span class="string">&quot;判断这个笑话是否好笑。&quot;</span>,</span><br><span class="line">    )</span><br><span class="line">    feedback: <span class="built_in">str</span> = Field(</span><br><span class="line">        description=<span class="string">&quot;如果笑话不好笑，请给出具体的改进建议。&quot;</span>,</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line"><span class="comment"># 为大模型添加结构化输出能力，定义评估器</span></span><br><span class="line">evaluator = llm.with_structured_output(Feedback)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call_generator</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;大模型生成笑话&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> state.get(<span class="string">&quot;feedback&quot;</span>):</span><br><span class="line">        msg = llm.invoke(</span><br><span class="line">            <span class="string">f&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">            写一个关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的笑话。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">            请参考下面的改进建议：</span></span><br><span class="line"><span class="string">            <span class="subst">&#123;state[<span class="string">&#x27;feedback&#x27;</span>]&#125;</span></span></span><br><span class="line"><span class="string">            &quot;&quot;&quot;</span></span><br><span class="line">        )</span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        msg = llm.invoke(<span class="string">f&quot;写一个关于“<span class="subst">&#123;state[<span class="string">&#x27;topic&#x27;</span>]&#125;</span>”的笑话&quot;</span>)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;joke&quot;</span>: msg.content&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_call_evaluator</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;大模型评估笑话&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    grade = evaluator.invoke(</span><br><span class="line">        <span class="string">f&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">        请评估下面这个笑话是否好笑：</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">        <span class="subst">&#123;state[<span class="string">&#x27;joke&#x27;</span>]&#125;</span></span></span><br><span class="line"><span class="string">        &quot;&quot;&quot;</span></span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;funny_or_not&quot;</span>: grade.grade,</span><br><span class="line">        <span class="string">&quot;feedback&quot;</span>: grade.feedback,</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 条件边函数：根据评估结果决定结束流程，或者返回笑话生成节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">route_joke</span>(<span class="params">state: OverAllState</span>) -&gt; Literal[&quot;accept&quot;, &quot;reject_and_feedback&quot;, END]:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;根据评估结果决定接受笑话或根据反馈重新生成&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> state[<span class="string">&quot;funny_or_not&quot;</span>] == <span class="string">&quot;好笑&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;accept&quot;</span></span><br><span class="line">    <span class="keyword">elif</span> state[<span class="string">&quot;funny_or_not&quot;</span>] == <span class="string">&quot;不好笑&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;reject_and_feedback&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line"><span class="comment"># 构建工作流</span></span><br><span class="line">builder = StateGraph(state_schema=OverAllState)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加节点</span></span><br><span class="line">builder.add_node(<span class="string">&quot;model_call_generator&quot;</span>, model_call_generator)</span><br><span class="line">builder.add_node(<span class="string">&quot;model_call_evaluator&quot;</span>, model_call_evaluator)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 添加边，连接各个节点</span></span><br><span class="line">builder.add_edge(START, <span class="string">&quot;model_call_generator&quot;</span>)</span><br><span class="line">builder.add_edge(<span class="string">&quot;model_call_generator&quot;</span>, <span class="string">&quot;model_call_evaluator&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(</span><br><span class="line">    <span class="string">&quot;model_call_evaluator&quot;</span>,</span><br><span class="line">    route_joke,</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment"># route_joke 返回的名称：接下来要执行的节点</span></span><br><span class="line">        <span class="string">&quot;accept&quot;</span>: END,</span><br><span class="line">        <span class="string">&quot;reject_and_feedback&quot;</span>: <span class="string">&quot;model_call_generator&quot;</span>,</span><br><span class="line">    &#125;,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 编译工作流</span></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="comment"># 显示工作流图</span></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 调用工作流</span></span><br><span class="line">res = graph.invoke(&#123;<span class="string">&quot;topic&quot;</span>: <span class="string">&quot;猫&quot;</span>&#125;)</span><br><span class="line">print(res[<span class="string">&quot;joke&quot;</span>])</span><br></pre></td></tr></table></figure>
+
+
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F_9_0.png" alt="png"></p>
+<pre><code>**笑话：**  
+猫问主人：“你为什么总是给我吃鱼？”  
+主人答：“因为你爱吃鱼。”  
+猫翻白眼：“不，我爱吃鱼，因为鱼是高级食材！”  
+主人无奈：“那你为什么偷吃我的鱼？”  
+猫理直气壮：“因为我是高级厨师！”  
+主人：“……那你先吃点别的吧。”  
+猫：“不行，我只吃三文鱼，而且要整条的！”  
+
+**笑点解析：**  
+1. **拟人化反差**：猫将偷吃行为包装成“艺术创作”或“高级厨师”，凸显其傲娇性格。  
+2. **无限循环**：猫对食物的执着和主人的无奈形成荒诞对比，制造幽默感。  
+3. **双关梗**：用“高级食材”“高级厨师”等词汇，暗讽猫对食物的挑剔，同时呼应人类对“高级感”的追求。  
+
+**Bonus版：**  
+猫跳上书架，打翻墨水瓶，还一脸无辜：“我这是在进行高空作业！”  
+主人：“……你这是在进行高空破坏！”</code></pre>
+<h3 id="1-2-6-Agent：智能体循环"><a href="#1-2-6-Agent：智能体循环" class="headerlink" title="1.2.6 Agent：智能体循环"></a>1.2.6 <code>Agent</code>：智能体循环</h3><p>前面的运行图设计模式都属于 <code>Workflow</code></p>
+<p>核心思想：开发者不再预先确定每一步具体执行什么，而是让 <code>LLM</code> 根据当前消息和工具结果决定下一步行为。</p>
+<p>基本拓扑：</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">          ┌─────────────────┐</span><br><span class="line">          ↓                 │</span><br><span class="line">输入 → LLM 决策 → 是否调用工具</span><br><span class="line">                ├─ 是 → Tool ┘</span><br><span class="line">                └─ 否 → END</span><br></pre></td></tr></table></figure>
+<p>即最基础的 <code>ReAct</code> 架构，我们已经不止一次介绍并实现过 <code>ReAct</code> 架构的 <code>Agent</code></p>
+<p><code>Agent</code> 适合问题求解步骤和工具调用顺序无法预先确定的场景。开发者仍然负责提供工具集合、系统提示词、权限和边界，但具体执行过程由模型动态决定。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END, MessagesState</span><br><span class="line"><span class="keyword">from</span> langgraph.prebuilt.tool_node <span class="keyword">import</span> ToolNode</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"><span class="keyword">from</span> langchain.tools <span class="keyword">import</span> tool</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="meta">@tool(<span class="params">parse_docstring=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">get_weather</span>(<span class="params">city: <span class="built_in">str</span></span>) -&gt; str:</span></span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    根据城市查询当日天气</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Args:</span></span><br><span class="line"><span class="string">        city: 城市名称</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">f&quot;<span class="subst">&#123;city&#125;</span> 今天天气不错&quot;</span></span><br><span class="line"></span><br><span class="line">tools = [get_weather]</span><br><span class="line">model_with_tools = llm.bind_tools(tools=tools)</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">model_node</span>(<span class="params">state: MessagesState</span>) -&gt; MessagesState:</span></span><br><span class="line">    messages = state[<span class="string">&quot;messages&quot;</span>]</span><br><span class="line">    response = model_with_tools.invoke(<span class="built_in">input</span>=messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response]</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: MessagesState</span>) -&gt; Literal[&quot;tool_node&quot;, END]:</span></span><br><span class="line">    last_msg = state[<span class="string">&quot;messages&quot;</span>][-<span class="number">1</span>]</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> last_msg.tool_calls:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;tool_node&quot;</span></span><br><span class="line">    <span class="keyword">return</span> END</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=MessagesState)</span><br><span class="line">builder.add_node(<span class="string">&quot;model_node&quot;</span>, model_node)</span><br><span class="line">builder.add_node(<span class="string">&quot;tool_node&quot;</span>, ToolNode(tools=tools))</span><br><span class="line"></span><br><span class="line">builder.add_edge(START, <span class="string">&quot;model_node&quot;</span>)</span><br><span class="line">builder.add_conditional_edges(<span class="string">&quot;model_node&quot;</span>, router, path_map=[<span class="string">&quot;tool_node&quot;</span>, END])</span><br><span class="line">builder.add_edge(<span class="string">&quot;tool_node&quot;</span>, <span class="string">&quot;model_node&quot;</span>)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">response = graph.invoke(&#123;<span class="string">&quot;messages&quot;</span>: [HumanMessage(content=<span class="string">&quot;今天北京天气怎么样？&quot;</span>)]&#125;)</span><br><span class="line"><span class="keyword">for</span> msg <span class="keyword">in</span> response[<span class="string">&quot;messages&quot;</span>]:</span><br><span class="line">    msg.pretty_print()</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<pre><code>================================[1m Human Message [0m=================================
+
+今天北京天气怎么样？
+==================================[1m Ai Message [0m==================================
+Tool Calls:
+  get_weather (5050411c-c0c4-43fd-8974-7cda52b75917)
+ Call ID: 5050411c-c0c4-43fd-8974-7cda52b75917
+  Args:
+    city: 北京
+=================================[1m Tool Message [0m=================================
+Name: get_weather
+
+北京 今天天气不错
+==================================[1m Ai Message [0m==================================
+
+北京今天天气不错，适合外出活动，记得根据温度适当增减衣物哦！
+
+
+
+---------------------------------------------------------------------------
+
+ValueError                                Traceback (most recent call last)
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langgraph\pregel\main.py:997, in Pregel._repr_mimebundle_(self, **kwargs)
+    993 def _repr_mimebundle_(self, **kwargs: Any) -&gt; dict[str, Any]:
+    994     &quot;&quot;&quot;Mime bundle used by Jupyter to display the graph&quot;&quot;&quot;
+    995     return &#123;
+    996         &quot;text/plain&quot;: repr(self),
+--&gt; 997         &quot;image/png&quot;: self.get_graph().draw_mermaid_png(),
+    998     &#125;
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph.py:695, in Graph.draw_mermaid_png(self, curve_style, node_colors, wrap_label_n_words, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, frontmatter_config, base_url, proxies)
+    685 from langchain_core.runnables.graph_mermaid import (  # noqa: PLC0415
+    686     draw_mermaid_png,
+    687 )
+    689 mermaid_syntax = self.draw_mermaid(
+    690     curve_style=curve_style,
+    691     node_colors=node_colors,
+    692     wrap_label_n_words=wrap_label_n_words,
+    693     frontmatter_config=frontmatter_config,
+    694 )
+--&gt; 695 return draw_mermaid_png(
+    696     mermaid_syntax=mermaid_syntax,
+    697     output_file_path=output_file_path,
+    698     draw_method=draw_method,
+    699     background_color=background_color,
+    700     padding=padding,
+    701     max_retries=max_retries,
+    702     retry_delay=retry_delay,
+    703     proxies=proxies,
+    704     base_url=base_url,
+    705 )
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:314, in draw_mermaid_png(mermaid_syntax, output_file_path, draw_method, background_color, padding, max_retries, retry_delay, base_url, proxies)
+    308     img_bytes = asyncio.run(
+    309         _render_mermaid_using_pyppeteer(
+    310             mermaid_syntax, output_file_path, background_color, padding
+    311         )
+    312     )
+    313 elif draw_method == MermaidDrawMethod.API:
+--&gt; 314     img_bytes = _render_mermaid_using_api(
+    315         mermaid_syntax,
+    316         output_file_path=output_file_path,
+    317         background_color=background_color,
+    318         max_retries=max_retries,
+    319         retry_delay=retry_delay,
+    320         base_url=base_url,
+    321         proxies=proxies,
+    322     )
+    323 else:
+    324     supported_methods = &quot;, &quot;.join([m.value for m in MermaidDrawMethod])  # type: ignore[unreachable]
+
+
+File ~\AppData\Local\Python\pythoncore-3.12-64\Lib\site-packages\langchain_core\runnables\graph_mermaid.py:484, in _render_mermaid_using_api(mermaid_syntax, output_file_path, background_color, file_type, max_retries, retry_delay, proxies, base_url)
+    479     # For other status codes, fail immediately
+    480     msg = (
+    481         f&quot;Failed to reach &#123;base_url&#125; API while trying to render &quot;
+    482         f&quot;your graph. Status code: &#123;response.status_code&#125;.\n\n&quot;
+    483     ) + error_msg_suffix
+--&gt; 484     raise ValueError(msg)
+    486 except (requests.RequestException, requests.Timeout) as e:
+    487     if attempt &lt; max_retries:
+    488         # Exponential backoff with jitter
+
+
+ValueError: Failed to reach https://mermaid.ink API while trying to render your graph. Status code: 400.
+
+To resolve this issue:
+1. Check your internet connection and try again
+2. Try with higher retry settings: `draw_mermaid_png(..., max_retries=5, retry_delay=2.0)`
+3. Use the Pyppeteer rendering method which will render your graph locally in a browser: `draw_mermaid_png(..., draw_method=MermaidDrawMethod.PYPPETEER)`
+
+
+
+&lt;langgraph.graph.state.CompiledStateGraph at 0x16c87c757c0&gt;</code></pre>
+
+            <div class="post-copyright">
+    <div class="content">
+        <p>最后更新： 2026年12月16日 22:46</p>
+<!--        <p>原始链接： <a class="post-url" href="/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" title="【LangGraph】LangGraph的高级特性——运行图设计模式">https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/</a></p>-->
+        <footer>
+            <a href="https://WiSiW.github.io.git">
+                <img src="/images/logo.png" alt="wsw">
+                wsw
+            </a>
+        </footer>
+    </div>
+</div>
+
+      
+        
+            
+
+        
+    </div>
+    <footer class="article-footer">
+        
+        
+<div class="post-share">
+    <a href="javascript:;" id="share-sub" class="post-share-fab">
+        <i class="fa fa-share-alt"></i>
+    </a>
+    <div class="post-share-list" id="share-list">
+        <ul class="share-icons">
+          <li>
+            <a class="weibo share-sns" target="_blank" href="http://service.weibo.com/share/share.php?url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/&title=《【LangGraph】LangGraph的高级特性——运行图设计模式》 — 韦绍炜的博客&pic=https://WiSiW.github.io.gitimages/logo.png" data-title="微博">
+              <i class="fa fa-weibo"></i>
+            </a>
+          </li>
+          <li>
+            <a class="weixin share-sns" id="wxFab" href="javascript:;" data-title="微信">
+              <i class="fa fa-weixin"></i>
+            </a>
+          </li>
+          <li>
+            <a class="qq share-sns" target="_blank" href="http://connect.qq.com/widget/shareqq/index.html?url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/&title=《【LangGraph】LangGraph的高级特性——运行图设计模式》 — 韦绍炜的博客&source=" data-title="QQ">
+              <i class="fa fa-qq"></i>
+            </a>
+          </li>
+          <li>
+            <a class="facebook share-sns" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" data-title="Facebook">
+              <i class="fa fa-facebook"></i>
+            </a>
+          </li>
+          <li>
+            <a class="twitter share-sns" target="_blank" href="https://twitter.com/intent/tweet?text=《【LangGraph】LangGraph的高级特性——运行图设计模式》 — 韦绍炜的博客&url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/&via=https://WiSiW.github.io.git" data-title="Twitter">
+              <i class="fa fa-twitter"></i>
+            </a>
+          </li>
+          <li>
+            <a class="google share-sns" target="_blank" href="https://plus.google.com/share?url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" data-title="Google+">
+              <i class="fa fa-google-plus"></i>
+            </a>
+          </li>
+        </ul>
+     </div>
+</div>
+<div class="post-modal wx-share" id="wxShare">
+    <a class="close" href="javascript:;" id="wxShare-close">×</a>
+    <p>扫一扫，分享到微信</p>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVYAAAFWCAAAAAAXxOpfAAAF90lEQVR42u3bQXLiQBAEQP//07vXPVimulqENWxyctiARA6Hjq7y11f8+BM8/n3m1Wt/fs7Vta6ec/UOyT1f3dvPd37zAytWrFixYn0A6/Tyya1Mb/pnvgS9u2J+rdwKK1asWLFiPZE1Aco57gLKh7DN8JfMSLkVVqxYsWLF+j+w/jzQJOuJfJnSDXzTUS+/LlasWLFixYp1GsZMB68u48gXK9PDw4oVK1asWD+bNV9SdCHKdERL1jGb4592J96YZWHFihUrVqy/yjodX/7nn9/Sb/UzVqxYsWL9JdZ9iSEffaZrmq7qMV2vJCXOsRJWrFixYsV6CGtXldhHKfvQJVlwTBclP4OO7wcrVqxYsWI9hDUfiZLhZh+lvC8ame5GunfDihUrVqxYT2HNVxv5X6f0XaUyv+L0zrtB6nKDhRUrVqxYsR7CeldtcXD5qsPQDYj5qDeNeb75DVasWLFixXoU6zQmyQua+cIif+0UPS9zTMe1y5+xYsWKFSvWo1i7BUqC0h3GXbFKN/Z1Q+E3fRasWLFixYr18azdEqSrXeYfafqcacekGyXz6AUrVqxYsWI9hXUfk3TLlLy0kXzU6dIkf21Z/sCKFStWrFgPZJ2WJqc1hf0jL1tsljX5dS+fiRUrVqxYsR7C2hUZ9+ibD7D5azfkTaMprFixYsWK9SzW6Ue99yN1o970WzMdp7oIKuq2YMWKFStWrI9h7YaPcQix/pCbETAZnvL3ib4cWLFixYoV6yGs0wrCpoK5KUFu4pnNqqW7FlasWLFixXou6zRumfJ1pY17yxzToknCfdv2CCtWrFixYv0l1jyE2BQyNv8IsR/dpuHK5upYsWLFihXr81m7CkVSSsgHpk1BM2qXVIuV5JllloUVK1asWLE+hnXwpOE/J7wIJOLfTEfA7oqb8ObyILFixYoVK9bHs26WEdNVSFeRTJ6fVyLyIW9V/sCKFStWrFgPYc1XGMljE4p099AFOd0aJR9AsWLFihUr1nNZk2HorlJmfut5lLIpWExrl1ixYsWKFevprPvqZFfRmFY8p+uVDmh6D5d/xYoVK1asWA9hnZYeuoFmvwTpxqBNtaI7jHFXFCtWrFixYv1V1i5imX7sbpTpYo9NmWMfOH0zt2LFihUrVqyHsOaxSp7eJIHH5hiS0So/gE20E7VCsGLFihUr1oex3oWYVxOSW5mGPZvaR7mdio8cK1asWLFifTLrZlHSlTLzYKarS06/TV1U8+IOsWLFihUr1mNZ9zfxddMjv5/u3ZJhroxksGLFihUr1qNYu+gi/5DdQuR9S5b9lyMasLBixYoVK9bHs5ZFw7iO2Y010/JEF9Lcu/rBihUrVqxYT2Sd1guSS+bj113v30U7+zIoVqxYsWLFejrr+4KHPCbp1hbT9Ur+pdlEU1ixYsWKFetZrPlotd/ZTEuN02Hr3orG9MuBFStWrFixnsvaFSAS3C6MubcG2h3MJi7CihUrVqxYT2TtlhH3Fhn3Yck+numuHu2ZsGLFihUr1key5uPIpqzQHdgmMtkPf6tWC1asWLFixXoIa0LZrSE2IU1XtpgGNvvh70XoghUrVqxYsT6edbrg2Axe+yGmq2zmkcm0zPGiiIkVK1asWLEexbqvLNz1182xTWOhjvvy6lixYsWKFeshrNOCQrcW6YazJBq5q3aZxzyDRRJWrFixYsV6CGteceguPD22u6Kgrr45HQ2xYsWKFSvWc1m725pi5QHMtKKxuefNsPXi+LFixYoVK9YPYp2ibMoW+VrkrrBkQz8+baxYsWLFivVhrPt/ikiCmX288b5iaHdgedSEFStWrFixPp91OlTltYluwOoGuPy7kx/qdMDCihUrVqxYz2W9a9DJg5m7Ao/8+DcjWn4AWLFixYoV62ezTiuV0/VN8p7T9crma9FVMbBixYoVK9ZPZU1qCl2csy92bJZB3WuxYsWKFSvWz2DtFiWb+sU0btmXNZPX5hHRiwPGihUrVqxYD2HNx6DpOLVphu4HrPx4uiOcrpawYsWKFSvWh7H+BZhdhWIwGRXWAAAAAElFTkSuQmCC" alt="微信分享二维码">
+</div>
+
+<div class="mask"></div>
+
+        
+        <ul class="article-footer-menu">
+            
+            
+  <li class="article-footer-tags">
+    <i class="fa fa-tags"></i>
+      
+    <a href="/tags/LangGraph/" class="color5">LangGraph</a>
+      
+    <a href="/tags/高级特性/" class="color5">高级特性</a>
+      
+    <a href="/tags/运行图设计模式/" class="color3">运行图设计模式</a>
+      
+  </li>
+
+        </ul>
+        
+    </footer>
+  </div>
+</article>
+
+
+    <aside class="post-toc-pos post-toc-top" id="post-toc">
+        <nav class="post-toc-wrap">
+            <ol class="post-toc"><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F"><span class="post-toc-text">【LangGraph】LangGraph的高级特性——运行图设计模式</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-1-%E7%B1%BB%E5%9E%8B"><span class="post-toc-text">1.1 类型</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-2-%E5%AE%9E%E7%8E%B0"><span class="post-toc-text">1.2 实现</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-1-Prompt-chaining%EF%BC%9A%E6%8F%90%E7%A4%BA%E8%AF%8D%E9%93%BE"><span class="post-toc-text">1.2.1 Prompt chaining：提示词链</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-2-Parallelization%EF%BC%9A%E5%B9%B6%E8%A1%8C%E5%8C%96"><span class="post-toc-text">1.2.2 Parallelization：并行化</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-3-Routing%EF%BC%9A%E8%B7%AF%E7%94%B1"><span class="post-toc-text">1.2.3 Routing：路由</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-4-Orchestrator-worker%EF%BC%9A%E7%BC%96%E6%8E%92%E5%99%A8%E2%80%94%E2%80%94%E5%B7%A5%E4%BD%9C%E8%8A%82%E7%82%B9"><span class="post-toc-text">1.2.4 Orchestrator-worker：编排器——工作节点</span></a></li></ol></li></ol></li><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E5%BC%95%E8%A8%80"><span class="post-toc-text">引言</span></a></li><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E5%9F%BA%E7%A1%80%E6%A6%82%E5%BF%B5%E4%B8%8E%E5%AE%9A%E4%B9%89"><span class="post-toc-text">基础概念与定义</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E7%BC%A9%E6%94%BE%E5%AE%9A%E5%BE%8B%E7%9A%84%E5%AE%9A%E4%B9%89"><span class="post-toc-text">缩放定律的定义</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E5%85%B3%E9%94%AE%E6%8C%87%E6%A0%87%E4%B8%8E%E6%A8%A1%E5%9E%8B%E6%80%A7%E8%83%BD%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="post-toc-text">关键指标与模型性能的关系</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E7%BC%A9%E6%94%BE%E7%B1%BB%E5%9E%8B%E7%9A%84%E5%8C%BA%E5%88%86"><span class="post-toc-text">缩放类型的区分</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E5%AE%9E%E8%AF%81%E5%88%86%E6%9E%90%E4%B8%8E%E5%85%B3%E9%94%AE%E5%8F%91%E7%8E%B0"><span class="post-toc-text">实证分析与关键发现</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E5%8F%82%E6%95%B0%E9%87%8F%E5%AF%B9%E6%80%A7%E8%83%BD%E7%9A%84%E9%9D%9E%E7%BA%BF%E6%80%A7%E5%BD%B1%E5%93%8D"><span class="post-toc-text">参数量对性能的非线性影响</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E6%95%B0%E6%8D%AE%E9%87%8F%E4%B8%8E%E8%AE%AD%E7%BB%83%E6%95%88%E7%8E%87%E7%9A%84%E5%85%B3%E8%81%94"><span class="post-toc-text">数据量与训练效率的关联</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E8%AE%A1%E7%AE%97%E8%B5%84%E6%BA%90%E4%BC%98%E5%8C%96%E7%9A%84%E8%BE%B9%E9%99%85%E6%95%88%E7%9B%8A"><span class="post-toc-text">计算资源优化的边际效益</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E6%A8%A1%E5%9E%8B%E8%A7%84%E6%A8%A1%E4%B8%8E%E6%B3%9B%E5%8C%96%E8%83%BD%E5%8A%9B%E7%9A%84%E5%B9%B3%E8%A1%A1%E7%82%B9"><span class="post-toc-text">模型规模与泛化能力的平衡点</span></a></li></ol></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E6%8C%91%E6%88%98%E4%B8%8E%E5%B1%80%E9%99%90%E6%80%A7"><span class="post-toc-text">挑战与局限性</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E6%9C%AA%E6%9D%A5%E6%96%B9%E5%90%91%E4%B8%8E%E6%8A%80%E6%9C%AF%E8%B6%8B%E5%8A%BF"><span class="post-toc-text">未来方向与技术趋势</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E6%9B%B4%E9%AB%98%E6%95%88%E7%9A%84%E8%AE%AD%E7%BB%83%E6%96%B9%E6%B3%95"><span class="post-toc-text">更高效的训练方法</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E6%95%B0%E6%8D%AE%E5%88%A9%E7%94%A8%E4%BC%98%E5%8C%96"><span class="post-toc-text">数据利用优化</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E5%88%9B%E6%96%B0"><span class="post-toc-text">模型架构创新</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#%E8%B7%A8%E6%A8%A1%E6%80%81%E4%B8%8E%E5%A4%9A%E4%BB%BB%E5%8A%A1%E7%BC%A9%E6%94%BE%E8%A7%84%E5%BE%8B"><span class="post-toc-text">跨模态与多任务缩放规律</span></a></li></ol></li></ol></li><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E6%80%BB%E7%BB%93"><span class="post-toc-text">结论与总结</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E7%BC%A9%E6%94%BE%E5%AE%9A%E5%BE%8B%E7%9A%84%E6%A0%B8%E5%BF%83%E5%8F%91%E7%8E%B0"><span class="post-toc-text">缩放定律的核心发现</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E5%AF%B9LLM%E7%A0%94%E5%8F%91%E4%B8%8E%E5%BA%94%E7%94%A8%E7%9A%84%E6%8C%87%E5%AF%BC%E6%84%8F%E4%B9%89"><span class="post-toc-text">对LLM研发与应用的指导意义</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#%E5%BC%80%E6%94%BE%E6%80%A7%E9%97%AE%E9%A2%98%E4%B8%8E%E6%9C%AA%E6%9D%A5%E7%A0%94%E7%A9%B6%E5%BB%BA%E8%AE%AE"><span class="post-toc-text">开放性问题与未来研究建议</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-5-Evaluator-optimizer%EF%BC%9A%E8%AF%84%E4%BC%B0%E5%99%A8%E2%80%94%E2%80%94%E4%BC%98%E5%8C%96%E5%99%A8"><span class="post-toc-text">1.2.5 Evaluator-optimizer：评估器——优化器</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-6-Agent%EF%BC%9A%E6%99%BA%E8%83%BD%E4%BD%93%E5%BE%AA%E7%8E%AF"><span class="post-toc-text">1.2.6 Agent：智能体循环</span></a></li></ol></li></ol></li></ol>
+        </nav>
+    </aside>
+    
+
+<nav id="article-nav">
+  
+    <a href="/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E5%AD%90%E5%9B%BE/" id="article-nav-newer" class="article-nav-link-wrap">
+
+      <span class="article-nav-title">
+        <i class="fa fa-hand-o-left" aria-hidden="true"></i>
+        
+          【LangGraph】LangGraph的高级特性——子图
+        
+      </span>
+    </a>
+  
+  
+    <a href="/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7%E2%80%94%E2%80%94%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" id="article-nav-older" class="article-nav-link-wrap">
+      <span class="article-nav-title">【LangGraph】LangGraph的高级特性——流式执行</span>
+      <i class="fa fa-hand-o-right" aria-hidden="true"></i>
+    </a>
+  
+</nav>
+
+
+
+    
+
+</section>
+        
+      </div>
+      <footer id="footer">
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      
+<p>
+    <span id="busuanzi_container_site_uv" style='display:none'>
+        总访客数：<span id="busuanzi_value_site_uv"></span>
+    </span>
+    <span id="busuanzi_container_site_pv" style='display:none'>
+        总访问量：<span id="busuanzi_value_site_pv"></span>
+    </span>
+</p>
+
+
+      <p>
+        Powered by  <a href="http://hexo.io/" target="_blank">Hexo</a>
+        Theme <a href="//github.com/wongminho/hexo-theme-miho" target="_blank">MiHo</a>
+      &copy; 2026 wsw<br>
+      </p>
+    </div>
+  </div>
+</footer>
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="//cdn.bootcss.com/jquery/3.2.1/jquery.min.js"></script>
+<script>
+  var mihoConfig = {
+      root: "https://WiSiW.github.io.git",
+      animate: true,
+      isHome: false,
+      share: true,
+      reward: 0
+  }
+</script>
+<div class="sidebar">
+    <div id="sidebar-search" title="Search">
+        <i class="fa fa-search"></i>
+    </div>
+    <div id="sidebar-category" title="Categories">
+        <i class="fa fa-book"></i>
+    </div>
+    <div id="sidebar-tag" title="Tags">
+        <i class="fa fa-tags"></i>
+    </div>
+    <div id="sidebar-top">
+        <span class="sidebar-top-icon"><i class="fa fa-angle-up"></i></span>
+    </div>
+</div>
+<div class="sidebar-menu-box" id="sidebar-menu-box">
+    <div class="sidebar-menu-box-container">
+        <div id="sidebar-menu-box-categories">
+            <a class="category-link" href="/categories/Angular/">Angular</a><a class="category-link" href="/categories/React/">React</a><a class="category-link" href="/categories/Vue/">Vue</a><a class="category-link" href="/categories/axios/">axios</a><a class="category-link" href="/categories/cli/">cli</a><a class="category-link" href="/categories/react/">react</a><a class="category-link" href="/categories/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/">代码工具</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF/">前端</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/">前端架构</a><a class="category-link" href="/categories/%E5%90%8E%E7%AB%AF/">后端</a><a class="category-link" href="/categories/%E5%BE%AE%E6%9C%8D%E5%8A%A1/">微服务</a>
+        </div>
+        <div id="sidebar-menu-box-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 13.85px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 11.54px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+    <a href="javascript:;" class="sidebar-menu-box-close">&times;</a>
+</div>
+<div class="mobile-header-menu-nav" id="mobile-header-menu-nav">
+    <div class="mobile-header-menu-container">
+        <span class="title">Menus</span>
+        <ul class="mobile-header-menu-navbar">
+            
+            <li>
+                <a  href="/">
+                    <i class="fa fa-home"></i><span>Home</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/archives">
+                    <i class="fa fa-archive"></i><span>Archives</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/about">
+                    <i class="fa fa-user"></i><span>About</span>
+                </a>
+            </li>
+            
+        </ul>
+    </div>
+    <div class="mobile-header-tag-container">
+        <span class="title">Tags</span>
+        <div id="mobile-header-container-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 13.85px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 11.54px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+</div>
+<div class="search-wrap">
+    <span class="search-close">&times;</span>
+        <a href="javascript:;" class="header-icon waves-effect waves-circle waves-light" id="back">
+            <i class="icon icon-lg icon-chevron-left"></i>
+        </a>
+        <input class="search-field" placeholder="Search..." id="keywords">
+        <a id="search-submit" href="javascript:;">
+            <i class="fa fa-search"></i>
+        </a>
+    <div class="search-container" id="search-container">
+        <ul class="search-result" id="search-result">
+        </ul>
+    </div>
+</div>
+
+<div id="search-tpl">
+    <li class="search-result-item">
+        <a href="{url}" class="search-item-li">
+            <span class="search-item-li-title" title="{title}">{title}</span>
+        </a>
+    </li>
+</div>
+
+<script src="/js/search.js"></script>
+
+
+<script src="/js/main.js"></script>
+
+
+
+  <script src="//cdn.bootcss.com/particles.js/2.0.0/particles.min.js"></script>
+  <div id="particles"></div>
+  
+<script src="/js/particles.js"></script>
+
+
+
+
+
+
+
+
+  
+<link rel="stylesheet" href="//cdn.bootcss.com/animate.css/3.5.0/animate.min.css">
+
+  <script src="//cdn.bootcss.com/scrollReveal.js/3.0.5/scrollreveal.js"></script>
+  
+<script src="/js/animate.js"></script>
+
+
+
+  
+<script src="/js/pop-img.js"></script>
+
+  <script>
+     $(".article-entry p img").popImg();
+  </script>
+
+  </div>
+</body>
+</html>

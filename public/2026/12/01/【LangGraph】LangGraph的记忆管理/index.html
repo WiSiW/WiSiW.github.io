@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>【LangGraph】LangGraph的记忆管理 | 韦绍炜的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  
+    <meta name="keywords" content="wsw's Blog" />
+  
+  <meta name="description" content="【LangGraph】LangGraph的记忆管理Agent有三种记忆：  短期记忆：通过运行时状态 State 访问，并由检查点存储器 Checkpointer 保存，它按照 thread_id 组织，可以实现线程内的记忆共享。  长期记忆：通过长期记忆存储器 Store 访问和存储。数据通常按照元组类型的命名空间组织，以键值对的形式存储，提供跨会话的记忆共享。  可以按照命名空间+可选的过滤条">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【LangGraph】LangGraph的记忆管理">
+<meta property="og:url" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/index.html">
+<meta property="og:site_name" content="韦绍炜的博客">
+<meta property="og:description" content="【LangGraph】LangGraph的记忆管理Agent有三种记忆：  短期记忆：通过运行时状态 State 访问，并由检查点存储器 Checkpointer 保存，它按照 thread_id 组织，可以实现线程内的记忆共享。  长期记忆：通过长期记忆存储器 Store 访问和存储。数据通常按照元组类型的命名空间组织，以键值对的形式存储，提供跨会话的记忆共享。  可以按照命名空间+可选的过滤条">
+<meta property="og:locale">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_4_0.png">
+<meta property="og:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_7_4.png">
+<meta property="article:published_time" content="2026-12-01T03:44:05.000Z">
+<meta property="article:modified_time" content="2026-12-16T14:46:56.679Z">
+<meta property="article:author" content="wsw">
+<meta property="article:tag" content="LangGraph">
+<meta property="article:tag" content="记忆管理">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_4_0.png">
+  
+  
+    <link rel="icon" href="/favicon.ico">
+  
+  <link href="//cdn.bootcss.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<script src="/js/pace.min.js"></script>
+
+  
+
+  
+  
+
+<meta name="generator" content="Hexo 5.3.0"></head>
+
+<body>
+  <div id="container">
+      <header id="header">
+    <div id="banner"></div>
+    <div id="header-outer">
+        <div id="header-menu" class="header-menu-pos animated">
+            <div class="header-menu-container">
+                <a href="/" class="left">
+                    <span class="site-title">wsw&#39;s Blog</span>
+                </a>
+                <nav id="header-menu-nav" class="right">
+                    
+                    <a  href="/">
+                        <i class="fa fa-home"></i>
+                        <span>Home</span>
+                    </a>
+                    
+                    <a  href="/archives">
+                        <i class="fa fa-archive"></i>
+                        <span>Archives</span>
+                    </a>
+                    
+                    <a  href="/about">
+                        <i class="fa fa-user"></i>
+                        <span>About</span>
+                    </a>
+                    
+                </nav>
+                <a class="mobile-header-menu-button">
+                    <i class="fa fa-bars"></i>
+                </a>
+            </div>
+        </div>
+        <div id="header-row">
+            <div id="logo">
+                <a href="/">
+                    <img src="/images/logo.png" alt="logo">
+                </a>
+            </div>
+            <div class="header-info">
+                <div id="header-title">
+                    
+                    <h2>
+                        wsw&#39;s Blog
+                    </h2>
+                    
+                </div>
+                <div id="header-description">
+                    
+                    <h3>
+                        人生路远,怎能不给自己找点乐子呢
+                    </h3>
+                    
+                </div>
+            </div>
+            <nav class="header-nav">
+                <div class="social">
+                    
+                        <a title="MinHow" target="_blank" href="http://blog.wswei.cn">
+                            <i class="fa fa-home fa-2x"></i></a>
+                    
+                        <a title="Github" target="_blank" href="https://github.com/WiSiW">
+                            <i class="fa fa-github fa-2x"></i></a>
+                    
+                </div>
+            </nav>
+        </div>
+    </div>
+</header>
+      <div class="outer">
+        <section id="main" class="body-wrap"><article id="post-【LangGraph】LangGraph的记忆管理" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+      <header class="article-header">
+        
+  
+    <h1 class="post-title" itemprop="name">
+      【LangGraph】LangGraph的记忆管理
+    </h1>
+    <div class="post-title-bar">
+      <ul>
+          
+        <li>
+          <i class="fa fa-calendar"></i>  2026-12-01
+        </li>
+        <li>
+          <i class="fa fa-eye"></i>
+          <span id="busuanzi_value_page_pv"></span>
+        </li>
+      </ul>
+    </div>
+  
+
+          
+      </header>
+    
+    <div class="article-entry post-content" itemprop="articleBody">
+      
+            
+            <h1 id="【LangGraph】LangGraph的记忆管理"><a href="#【LangGraph】LangGraph的记忆管理" class="headerlink" title="【LangGraph】LangGraph的记忆管理"></a>【LangGraph】LangGraph的记忆管理</h1><p><code>Agent</code>有三种记忆：</p>
+<ul>
+<li><p>短期记忆：通过运行时状态 <code>State</code> 访问，并由检查点存储器 <code>Checkpointer</code> 保存，它按照 <code>thread_id</code> 组织，可以实现线程内的记忆共享。</p>
+</li>
+<li><p>长期记忆：通过长期记忆存储器 <code>Store</code> 访问和存储。数据通常按照元组类型的命名空间组织，以键值对的形式存储，提供跨会话的记忆共享。</p>
+<ul>
+<li><p>可以按照命名空间+可选的过滤条件精确检索</p>
+</li>
+<li><p>也可以通过语义模糊匹配。</p>
+</li>
+</ul>
+</li>
+<li><p>运行时上下文：通过上下文对象 <code>Context</code> 访问，只对本次调用生效，不会被持久化。</p>
+<p>它更适合传递本次运行所需的外部依赖或调用参数，如用户名、模型配置、数据库连接、权限信息等。</p>
+</li>
+</ul>
+<p><code>Agent</code> 底层就是一个简易的 <code>ReAct</code> 架构的 <code>LangGraph</code> 状态图，所以 <code>Agent</code> 的记忆机制本质上就是 <code>LangGraph</code> 状态图的记忆机制。</p>
+<p>生产环境建议用基于持久化数据库的记忆存储器，如 <code>PostgresSaver</code> 和 <code>PostgresStore</code>。</p>
+<h2 id="1-1-短期记忆"><a href="#1-1-短期记忆" class="headerlink" title="1.1 短期记忆"></a>1.1 短期记忆</h2><p>只要编译图时启用了 <code>Checkpointer</code>，并且调用图时复用同一个 <code>thread_id</code>，<code>LangGraph</code> 就可以在多次调用之间共享同一会话线程下的状态。</p>
+<h2 id="1-2-长期记忆"><a href="#1-2-长期记忆" class="headerlink" title="1.2 长期记忆"></a>1.2 长期记忆</h2><p>长期记忆存储器在编译图时通过 <code>store</code> 参数传递，图节点中可以通过 <code>Runtime</code> 对象访问。</p>
+<p>本节会在一个案例中同时用到短期记忆和长期记忆，两者均使用 <code>PostgreSQL</code> 作为持久化后端——短期记忆通过 <code>PostgresSaver</code>，长期记忆通过 <code>PostgresStore</code>，数据不会随进程退出而丢失。 </p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Final, Tuple</span><br><span class="line"><span class="keyword">from</span> langgraph.store.postgres <span class="keyword">import</span> PostgresStore</span><br><span class="line"><span class="keyword">from</span> rich <span class="keyword">import</span> <span class="built_in">print</span> <span class="keyword">as</span> rprint</span><br><span class="line"></span><br><span class="line"><span class="comment"># 格式：postgresql://用户名:密码@主机:端口/数据库名?sslmode=disable</span></span><br><span class="line">DB_URL = <span class="string">&quot;postgresql://postgres:abc123@localhost:55435/langchain_db?sslmode=disable&quot;</span></span><br><span class="line"><span class="keyword">with</span> PostgresStore.from_conn_string(DB_URL) <span class="keyword">as</span> store:</span><br><span class="line">    <span class="comment"># setup() 创建长期记忆所需的表结构，幂等操作</span></span><br><span class="line">    store.setup()</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 命名空间 - 层级结构：(&quot;users&quot;, &quot;用户名&quot;)</span></span><br><span class="line">    <span class="comment"># Final 的作用是告诉静态类型检查器，该变量不应该被重新赋值，但 python 运行时不会阻止重新赋值</span></span><br><span class="line">    USERS_NS: Final[Tuple[<span class="built_in">str</span>]] = (<span class="string">&quot;users&quot;</span>, )</span><br><span class="line">    PREFERENCES_KEY: Final[<span class="built_in">str</span>] = <span class="string">&quot;preferences&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 三层: (领域, 用户实体)</span></span><br><span class="line">    <span class="comment"># 每个 key 存储该用户的不同类型数据</span></span><br><span class="line">    namespace1 = (*USERS_NS, <span class="string">&quot;Alice&quot;</span>)</span><br><span class="line">    value1 = &#123;</span><br><span class="line">        <span class="string">&quot;course&quot;</span>: <span class="string">&quot;计算机组成原理&quot;</span>,</span><br><span class="line">        <span class="string">&quot;sports&quot;</span>: <span class="string">&quot;跑步&quot;</span>,</span><br><span class="line">        <span class="string">&quot;food&quot;</span>: <span class="string">&quot;紫光园奶皮子酸奶&quot;</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    namespace2 = (*USERS_NS, <span class="string">&quot;Bob&quot;</span>)</span><br><span class="line">    value2 = &#123;</span><br><span class="line">        <span class="string">&quot;course&quot;</span>: <span class="string">&quot;数字电路与模拟电路&quot;</span>,</span><br><span class="line">        <span class="string">&quot;sports&quot;</span>: <span class="string">&quot;跑步&quot;</span>,</span><br><span class="line">        <span class="string">&quot;food&quot;</span>: <span class="string">&quot;奶皮子糖葫芦&quot;</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    namespace3 = (*USERS_NS, <span class="string">&quot;Black&quot;</span>)</span><br><span class="line">    value3 = &#123;</span><br><span class="line">        <span class="string">&quot;course&quot;</span>: <span class="string">&quot;数字电路与模拟电路&quot;</span>,</span><br><span class="line">        <span class="string">&quot;sports&quot;</span>: <span class="string">&quot;羽毛球&quot;</span>,</span><br><span class="line">        <span class="string">&quot;food&quot;</span>: <span class="string">&quot;紫光园奶皮子酸奶&quot;</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    store.put(namespace1, PREFERENCES_KEY, value1)</span><br><span class="line">    store.put(namespace2, PREFERENCES_KEY, value2)</span><br><span class="line">    store.put(namespace3, PREFERENCES_KEY, value3)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">for</span> item <span class="keyword">in</span> store.search(USERS_NS):</span><br><span class="line">        rprint(item)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="color: #800080; text-decoration-color: #800080; font-weight: bold">Item</span><span style="font-weight: bold">(</span><span style="color: #808000; text-decoration-color: #808000">namespace</span>=<span style="font-weight: bold">[</span><span style="color: #008000; text-decoration-color: #008000">'users'</span>, <span style="color: #008000; text-decoration-color: #008000">'Black'</span><span style="font-weight: bold">]</span>, <span style="color: #808000; text-decoration-color: #808000">key</span>=<span style="color: #008000; text-decoration-color: #008000">'preferences'</span>, <span style="color: #808000; text-decoration-color: #808000">value</span>=<span style="font-weight: bold">{</span><span style="color: #008000; text-decoration-color: #008000">'food'</span>: <span style="color: #008000; text-decoration-color: #008000">'紫光园奶皮子酸奶'</span>, <span style="color: #008000; text-decoration-color: #008000">'course'</span>: 
+<span style="color: #008000; text-decoration-color: #008000">'数字电路与模拟电路'</span>, <span style="color: #008000; text-decoration-color: #008000">'sports'</span>: <span style="color: #008000; text-decoration-color: #008000">'羽毛球'</span><span style="font-weight: bold">}</span>, <span style="color: #808000; text-decoration-color: #808000">created_at</span>=<span style="color: #008000; text-decoration-color: #008000">'2026-12-10T11:57:54.306952+08:00'</span>, 
+<span style="color: #808000; text-decoration-color: #808000">updated_at</span>=<span style="color: #008000; text-decoration-color: #008000">'2026-12-10T11:57:54.306952+08:00'</span>, <span style="color: #808000; text-decoration-color: #808000">score</span>=<span style="color: #800080; text-decoration-color: #800080; font-style: italic">None</span><span style="font-weight: bold">)</span>
+</pre>
+
+
+
+
+<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="color: #800080; text-decoration-color: #800080; font-weight: bold">Item</span><span style="font-weight: bold">(</span><span style="color: #808000; text-decoration-color: #808000">namespace</span>=<span style="font-weight: bold">[</span><span style="color: #008000; text-decoration-color: #008000">'users'</span>, <span style="color: #008000; text-decoration-color: #008000">'Bob'</span><span style="font-weight: bold">]</span>, <span style="color: #808000; text-decoration-color: #808000">key</span>=<span style="color: #008000; text-decoration-color: #008000">'preferences'</span>, <span style="color: #808000; text-decoration-color: #808000">value</span>=<span style="font-weight: bold">{</span><span style="color: #008000; text-decoration-color: #008000">'food'</span>: <span style="color: #008000; text-decoration-color: #008000">'奶皮子糖葫芦'</span>, <span style="color: #008000; text-decoration-color: #008000">'course'</span>: <span style="color: #008000; text-decoration-color: #008000">'数字电路与模拟电路'</span>, 
+<span style="color: #008000; text-decoration-color: #008000">'sports'</span>: <span style="color: #008000; text-decoration-color: #008000">'跑步'</span><span style="font-weight: bold">}</span>, <span style="color: #808000; text-decoration-color: #808000">created_at</span>=<span style="color: #008000; text-decoration-color: #008000">'2026-12-10T11:57:54.259354+08:00'</span>, <span style="color: #808000; text-decoration-color: #808000">updated_at</span>=<span style="color: #008000; text-decoration-color: #008000">'2026-12-10T11:57:54.259354+08:00'</span>, 
+<span style="color: #808000; text-decoration-color: #808000">score</span>=<span style="color: #800080; text-decoration-color: #800080; font-style: italic">None</span><span style="font-weight: bold">)</span>
+</pre>
+
+
+
+
+<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="color: #800080; text-decoration-color: #800080; font-weight: bold">Item</span><span style="font-weight: bold">(</span><span style="color: #808000; text-decoration-color: #808000">namespace</span>=<span style="font-weight: bold">[</span><span style="color: #008000; text-decoration-color: #008000">'users'</span>, <span style="color: #008000; text-decoration-color: #008000">'Alice'</span><span style="font-weight: bold">]</span>, <span style="color: #808000; text-decoration-color: #808000">key</span>=<span style="color: #008000; text-decoration-color: #008000">'preferences'</span>, <span style="color: #808000; text-decoration-color: #808000">value</span>=<span style="font-weight: bold">{</span><span style="color: #008000; text-decoration-color: #008000">'food'</span>: <span style="color: #008000; text-decoration-color: #008000">'紫光园奶皮子酸奶'</span>, <span style="color: #008000; text-decoration-color: #008000">'course'</span>: 
+<span style="color: #008000; text-decoration-color: #008000">'计算机组成原理'</span>, <span style="color: #008000; text-decoration-color: #008000">'sports'</span>: <span style="color: #008000; text-decoration-color: #008000">'跑步'</span><span style="font-weight: bold">}</span>, <span style="color: #808000; text-decoration-color: #808000">created_at</span>=<span style="color: #008000; text-decoration-color: #008000">'2026-12-10T11:57:54.199784+08:00'</span>, 
+<span style="color: #808000; text-decoration-color: #808000">updated_at</span>=<span style="color: #008000; text-decoration-color: #008000">'2026-12-10T11:57:54.199784+08:00'</span>, <span style="color: #808000; text-decoration-color: #808000">score</span>=<span style="color: #800080; text-decoration-color: #800080; font-style: italic">None</span><span style="font-weight: bold">)</span>
+</pre>
+
+
+
+<p>在上述代码中，使用 <code>USERS_NS</code> 作为顶层命名空间，<code>store.search(USERS_NS)</code> 会查询所有以 <code>(&quot;users&quot;,)</code> 开头的记忆数据，返回的每条数据都是一个 <code>Item</code> 实例。</p>
+<p><strong>注意</strong>：</p>
+<ol>
+<li><p><code>namespace</code> 使用元组是硬性约束，天然表达层级结构。本例使用两层命名空间 <code>(&quot;users&quot;, &quot;Alice&quot;)</code>，清晰区分了<strong>领域（<code>users</code>）</strong>和<strong>实体（用户名）</strong>，而具体存储什么类型的数据则由 <code>key</code> 参数表达（如 <code>&quot;preferences&quot;</code>）。</p>
+</li>
+<li><p><code>(*USERS_NS, &quot;Alice&quot;)</code> 的写法表示对已有元组进行解包，再拼接新的命名空间片段。</p>
+</li>
+<li><p><code>PostgresStore</code> 将长期记忆持久化到 <code>PostgreSQL</code> 中，程序重启后数据不会丢失，适合生产环境。</p>
+</li>
+<li><p>如果希望支持语义检索，需要在 <code>Store</code> 中配置索引和 <code>embedding</code> 函数。未配置索引时，<code>search()</code> 只能按照命名空间和过滤条件检索。</p>
+</li>
+</ol>
+<h3 id="1-2-1-访问长期记忆"><a href="#1-2-1-访问长期记忆" class="headerlink" title="1.2.1 访问长期记忆"></a>1.2.1 访问长期记忆</h3><p>通过节点函数中的 <code>runtime.store</code> 访问。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> Literal</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.checkpoint.postgres <span class="keyword">import</span> PostgresSaver</span><br><span class="line"><span class="keyword">from</span> langgraph.store.postgres <span class="keyword">import</span> PostgresStore</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"><span class="keyword">from</span> langgraph.runtime <span class="keyword">import</span> Runtime</span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> SystemMessage, HumanMessage, AIMessage, ToolMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> loguru <span class="keyword">import</span> logger</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">MessagesState</span>):</span></span><br><span class="line">    username: <span class="built_in">str</span></span><br><span class="line">    user_input: <span class="built_in">str</span></span><br><span class="line">    output: <span class="built_in">str</span></span><br><span class="line">    preferences: <span class="built_in">dict</span>[<span class="built_in">str</span>, <span class="built_in">str</span>] <span class="comment"># 用户偏好</span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_check_preferences</span>(<span class="params">state: OverAllState, runtime: Runtime</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="comment"># 从短期记忆中获取用户名</span></span><br><span class="line">    username = state[<span class="string">&quot;username&quot;</span>]</span><br><span class="line">    <span class="comment"># 获取长期记忆存储器 store</span></span><br><span class="line">    store = runtime.store</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 根据用户信息拼接命名空间，查询用户偏好</span></span><br><span class="line">    namespace = (*USERS_NS, username)</span><br><span class="line">    key = PREFERENCES_KEY</span><br><span class="line">    item = store.get(namespace, key)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> item:</span><br><span class="line">        logger.warning(<span class="string">&quot;长期记忆中没有 &#123;&#125; 的偏好数据&quot;</span>, username)</span><br><span class="line">        <span class="keyword">return</span> &#123;&#125;</span><br><span class="line"></span><br><span class="line">    logger.info(<span class="string">&quot;长期记忆中保存的用户偏好: &#123;&#125;&quot;</span>, item.value)</span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;preferences&quot;</span>: item.value</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 路由函数，如果状态中没有用户偏好，则从长期记忆中查询，否则直接执行模型节点</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">router</span>(<span class="params">state: OverAllState</span>) -&gt; Literal[&quot;node_check_preferences&quot;, &quot;node_llm&quot;]:</span></span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> state.get(<span class="string">&quot;preferences&quot;</span>):</span><br><span class="line">        logger.info(<span class="string">&quot;需要从长期记忆中查询用户偏好&quot;</span>)</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;node_check_preferences&quot;</span></span><br><span class="line">    logger.info(<span class="string">&quot;用户偏好已存在，不必查询&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;node_llm&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: OverAllState</span>) -&gt; OverAllState:</span></span><br><span class="line">    <span class="comment"># 长期记忆中未必有用户偏好</span></span><br><span class="line">    preferences = state.get(<span class="string">&quot;preferences&quot;</span>, &#123;&#125;)</span><br><span class="line">    user_input = state[<span class="string">&quot;user_input&quot;</span>]</span><br><span class="line">    human_prompt = (<span class="string">f&quot;这是用户的偏好: \n<span class="subst">&#123;preferences&#125;</span>\n&quot;</span></span><br><span class="line">              <span class="string">f&quot;这是用户的需求: \n<span class="subst">&#123;user_input&#125;</span>\n&quot;</span>)</span><br><span class="line">    system_prompt = <span class="string">&quot;请根据用户偏好解决用户需求&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 获取历史消息列表，如果历史为空则初始化系统提示词</span></span><br><span class="line">    messages: <span class="built_in">list</span>[SystemMessage | HumanMessage | AIMessage | ToolMessage] = [</span><br><span class="line">        SystemMessage(content=system_prompt)</span><br><span class="line">    ] <span class="keyword">if</span> <span class="keyword">not</span> state.get(<span class="string">&quot;messages&quot;</span>, []) <span class="keyword">else</span> state[<span class="string">&quot;messages&quot;</span>]</span><br><span class="line"></span><br><span class="line">    res = llm.invoke(messages + [HumanMessage(content=human_prompt)])</span><br><span class="line">    output = res.content</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: messages + [HumanMessage(content=human_prompt), res],</span><br><span class="line">        <span class="string">&quot;output&quot;</span>: output</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">builder = StateGraph(state_schema=OverAllState)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_check_preferences&quot;</span>, node_check_preferences)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_conditional_edges(START, router, path_map=[<span class="string">&quot;node_check_preferences&quot;</span>, <span class="string">&quot;node_llm&quot;</span>])</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_check_preferences&quot;</span>, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_llm&quot;</span>, END)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 格式：postgresql://用户名:密码@主机:端口/数据库名?sslmode=disable</span></span><br><span class="line">DB_URL = <span class="string">&quot;postgresql://postgres:abc123@localhost:55435/langchain_db?sslmode=disable&quot;</span></span><br><span class="line"><span class="comment"># 编译时传递短期记忆和长期记忆存储器（均使用 PostgreSQL）</span></span><br><span class="line"><span class="keyword">with</span> PostgresSaver.from_conn_string(DB_URL) <span class="keyword">as</span> checkpointer, PostgresStore.from_conn_string(DB_URL) <span class="keyword">as</span> store:</span><br><span class="line">    checkpointer.setup()</span><br><span class="line">    graph = builder.<span class="built_in">compile</span>(checkpointer=checkpointer, store=store)</span><br><span class="line">    <span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">    display(graph)</span><br><span class="line"></span><br><span class="line">    config = &#123;<span class="string">&quot;configurable&quot;</span>: &#123;<span class="string">&quot;thread_id&quot;</span>: <span class="string">&quot;345&quot;</span>&#125;&#125;</span><br><span class="line">    res = graph.invoke(&#123;<span class="string">&quot;username&quot;</span>: <span class="string">&quot;Alice&quot;</span>, <span class="string">&quot;user_input&quot;</span>: <span class="string">&quot;我有点无聊，和我聊聊天吧&quot;</span>&#125;, config=config)</span><br><span class="line"></span><br><span class="line">    print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt;  &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line">    print(res)</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 第二次调用：复用同一个 thread_id，观察短期记忆缓存效果</span></span><br><span class="line">    new_res = graph.invoke(&#123;<span class="string">&quot;user_input&quot;</span>: <span class="string">&quot;推荐一下酸奶&quot;</span>&#125;, config=config)</span><br><span class="line">    new_messages = new_res.pop(<span class="string">&quot;messages&quot;</span>)</span><br><span class="line">    print(<span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>, <span class="string">&#x27;-&gt;  &lt;-&#x27;</span>, <span class="string">&#x27;=&#x27;</span> * <span class="number">30</span>)</span><br><span class="line">    print(new_res)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_4_0.png" alt="png"></p>
+<pre><code>[32m2026-12-10 12:10:04.267[0m | [1mINFO    [0m | [36m__main__[0m:[36mrouter[0m:[36m50[0m - [1m需要从长期记忆中查询用户偏好[0m
+[32m2026-12-10 12:10:04.283[0m | [1mINFO    [0m | [36m__main__[0m:[36mnode_check_preferences[0m:[36m42[0m - [1m长期记忆中保存的用户偏好: &#123;&#39;food&#39;: &#39;紫光园奶皮子酸奶&#39;, &#39;course&#39;: &#39;计算机组成原理&#39;, &#39;sports&#39;: &#39;跑步&#39;&#125;[0m
+[32m2026-12-10 12:10:50.273[0m | [1mINFO    [0m | [36m__main__[0m:[36mrouter[0m:[36m52[0m - [1m用户偏好已存在，不必查询[0m
+
+
+============================== -&gt;  &lt;- ==============================
+&#123;&#39;messages&#39;: [SystemMessage(content=&#39;请根据用户偏好解决用户需求&#39;, additional_kwargs=&#123;&#125;, response_metadata=&#123;&#125;, id=&#39;d81c8137-b13b-466b-a16b-c32c43084276&#39;), HumanMessage(content=&quot;这是用户的偏好: \n&#123;&#39;food&#39;: &#39;紫光园奶皮子酸奶&#39;, &#39;course&#39;: &#39;计算机组成原理&#39;, &#39;sports&#39;: &#39;跑步&#39;&#125;\n这是用户的需求: \n我有点无聊，和我聊聊天吧\n&quot;, additional_kwargs=&#123;&#125;, response_metadata=&#123;&#125;, id=&#39;3fac23b4-e383-494f-b5aa-4547eb279ea9&#39;), AIMessage(content=&#39;最近天气不错，适合出去跑跑步，你平时都跑多远啊？我最近在学计算机组成原理，感觉处理器和内存的关系特别有意思，你要是对硬件感兴趣的话，我们可以聊聊。对了，你喝紫光园奶皮子酸奶的时候，有没有发现它和普通酸奶的区别？我总觉得它奶香更浓郁一些。&#39;, additional_kwargs=&#123;&#125;, response_metadata=&#123;&#39;model&#39;: &#39;qwen3:8b&#39;, &#39;created_at&#39;: &#39;2026-12-10T04:10:50.1653943Z&#39;, &#39;done&#39;: True, &#39;done_reason&#39;: &#39;stop&#39;, &#39;total_duration&#39;: 45865817500, &#39;load_duration&#39;: 280302900, &#39;prompt_eval_count&#39;: 68, &#39;prompt_eval_duration&#39;: 908135000, &#39;eval_count&#39;: 288, &#39;eval_duration&#39;: 44662133000, &#39;logprobs&#39;: None, &#39;model_name&#39;: &#39;qwen3:8b&#39;, &#39;model_provider&#39;: &#39;ollama&#39;&#125;, id=&#39;lc_run--01a25e24-de81-7950-9171-63813c18f928-0&#39;, tool_calls=[], invalid_tool_calls=[], usage_metadata=&#123;&#39;input_tokens&#39;: 68, &#39;output_tokens&#39;: 288, &#39;total_tokens&#39;: 356&#125;)], &#39;username&#39;: &#39;Alice&#39;, &#39;user_input&#39;: &#39;我有点无聊，和我聊聊天吧&#39;, &#39;output&#39;: &#39;最近天气不错，适合出去跑跑步，你平时都跑多远啊？我最近在学计算机组成原理，感觉处理器和内存的关系特别有意思，你要是对硬件感兴趣的话，我们可以聊聊。对了，你喝紫光园奶皮子酸奶的时候，有没有发现它和普通酸奶的区别？我总觉得它奶香更浓郁一些。&#39;, &#39;preferences&#39;: &#123;&#39;food&#39;: &#39;紫光园奶皮子酸奶&#39;, &#39;course&#39;: &#39;计算机组成原理&#39;, &#39;sports&#39;: &#39;跑步&#39;&#125;&#125;
+============================== -&gt;  &lt;- ==============================
+&#123;&#39;username&#39;: &#39;Alice&#39;, &#39;user_input&#39;: &#39;推荐一下酸奶&#39;, &#39;output&#39;: &#39;你平时喝紫光园奶皮子酸奶的时候，有没有发现它和普通酸奶的区别？我总觉得它奶香更浓郁一些。最近我在学计算机组成原理，感觉处理器和内存的关系特别有意思，你要是对硬件感兴趣的话，我们可以聊聊。对了，跑步后喝酸奶补充能量，感觉特别适合运动后的恢复，你平时都跑多远啊？&#39;, &#39;preferences&#39;: &#123;&#39;food&#39;: &#39;紫光园奶皮子酸奶&#39;, &#39;course&#39;: &#39;计算机组成原理&#39;, &#39;sports&#39;: &#39;跑步&#39;&#125;&#125;</code></pre>
+<p>在上述代码中，总共调用了两次，运行流程如下：</p>
+<ol>
+<li><p>第一次调用时</p>
+<ul>
+<li>状态中还没有 <code>preferences</code>，路由函数<code>router()</code>会直接路由至 节点<code>node_check_preferences</code>。</li>
+<li>节点<code>node_check_preferences</code> 从长期记忆存储器中读取用户偏好。读取到的偏好会写入图状态，成为当前会话线程中的短期记忆。</li>
+<li>后续节点可以直接从状态中读取 <code>preferences</code>。</li>
+</ul>
+</li>
+<li><p>第二次调用</p>
+<p>由于在同一个<code>width</code>并且复用了<code>thread_id</code>，因此可以查看短期记忆，状态已经包含<code>username</code>、<code>preferences</code>、<code>messages</code>以及第一轮调用生成的<code>output</code>，因此路由函数<code>router()</code>会直接判断<code>logger.info(&quot;用户偏好已存在，不必查询&quot;)</code>，路由至<code>node_llm</code>，不会去访问长期记忆存储器<code>store</code>。</p>
+</li>
+</ol>
+<p> 以上是短期记忆与长期记忆协作的典型模式：</p>
+<blockquote>
+<p>第一次调用从长期记忆中读取数据，并写入短期记忆；后续同一会话线程内优先复用短期记忆，避免重复查询长期记忆。</p>
+</blockquote>
+<h3 id="1-3-运行时上下文"><a href="#1-3-运行时上下文" class="headerlink" title="1.3 运行时上下文"></a>1.3 运行时上下文</h3><p>如当前登录用户、请求来源、调用方标识等信息不适合放入图状态（图状态会被持久化并在同一会话中跨调用共享），通过<strong>运行时上下文（Runtime Context）</strong>传递。</p>
+<p><strong>特点</strong>：仅对本次调用生效，不会被持久化，也不会在同一会话的下一次调用中自动恢复。</p>
+<p><strong>使用方式</strong>：</p>
+<ol>
+<li>初始化状态图时，使用 <code>context_schema</code> 定义上下文类型。</li>
+<li>调用图时通过 <code>context</code> 参数传入上下文对象。</li>
+<li>节点或路由函数中通过 <code>runtime.context</code> 访问上下文。</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> dataclasses <span class="keyword">import</span> dataclass</span><br><span class="line"><span class="keyword">from</span> langgraph.graph <span class="keyword">import</span> StateGraph, START, END</span><br><span class="line"><span class="keyword">from</span> langgraph.graph.message <span class="keyword">import</span> MessagesState</span><br><span class="line"><span class="keyword">from</span> langgraph.runtime <span class="keyword">import</span> Runtime</span><br><span class="line"><span class="keyword">from</span> langchain.messages <span class="keyword">import</span> HumanMessage</span><br><span class="line"><span class="keyword">from</span> langchain_ollama <span class="keyword">import</span> ChatOllama</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> loguru <span class="keyword">import</span> logger</span><br><span class="line"></span><br><span class="line"><span class="comment"># 本地LLM调用</span></span><br><span class="line">llm = ChatOllama(</span><br><span class="line">   model=<span class="string">&quot;qwen3:8b&quot;</span>,</span><br><span class="line">   temperature=<span class="number">0.1</span>,</span><br><span class="line">   base_url=<span class="string">&quot;http://127.0.0.1:11434&quot;</span>,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 1. 定义运行时上下文类型</span></span><br><span class="line"><span class="meta">@dataclass</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">UserContext</span>:</span></span><br><span class="line">    username: <span class="built_in">str</span></span><br><span class="line">    membership_level: <span class="built_in">str</span>  <span class="comment"># &quot;普通用户&quot; / &quot;VIP&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 定义图状态</span></span><br><span class="line"><span class="class"><span class="keyword">class</span> <span class="title">OverAllState</span>(<span class="params">MessagesState</span>):</span></span><br><span class="line">    user_input: <span class="built_in">str</span></span><br><span class="line">    output: <span class="built_in">str</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 定义节点：通过 runtime.context 访问运行时上下文</span></span><br><span class="line"><span class="function"><span class="keyword">def</span> <span class="title">node_llm</span>(<span class="params">state: OverAllState, runtime: Runtime[UserContext]</span>) -&gt; OverAllState:</span></span><br><span class="line">    runtime_context = runtime.context</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> runtime_context:</span><br><span class="line">        username = runtime_context.username</span><br><span class="line">        level = runtime_context.membership_level</span><br><span class="line">        logger.info(<span class="string">f&quot;当前用户: <span class="subst">&#123;username&#125;</span>, 会员等级: <span class="subst">&#123;level&#125;</span>&quot;</span>)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> level == <span class="string">&quot;VIP&quot;</span>:</span><br><span class="line">            system_prompt = <span class="string">f&quot;你是高级客服助理。当前VIP用户是<span class="subst">&#123;username&#125;</span>，请使用尊称&#x27;您&#x27;，语气热情周到，回复末尾加上&#x27;🎖️VIP专属服务&#x27;。&quot;</span></span><br><span class="line">        <span class="keyword">else</span>:</span><br><span class="line">            system_prompt = <span class="string">f&quot;你是普通客服助理。当前用户是<span class="subst">&#123;username&#125;</span>，请友好简洁地回复。&quot;</span></span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        logger.warning(<span class="string">&quot;运行时上下文为空，使用默认风格&quot;</span>)</span><br><span class="line">        system_prompt = <span class="string">&quot;你是客服助理，请友好简洁地回复。&quot;</span></span><br><span class="line"></span><br><span class="line">    user_input = state[<span class="string">&quot;user_input&quot;</span>]</span><br><span class="line">    messages = state.get(<span class="string">&quot;messages&quot;</span>, [])</span><br><span class="line">    response = llm.invoke(</span><br><span class="line">        [HumanMessage(content=system_prompt)] +</span><br><span class="line">        messages +</span><br><span class="line">        [HumanMessage(content=user_input)]</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;messages&quot;</span>: [response],</span><br><span class="line">        <span class="string">&quot;output&quot;</span>: response.content</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 4. 构建图，传入 context_schema</span></span><br><span class="line">builder = StateGraph(state_schema=OverAllState, context_schema=UserContext)</span><br><span class="line">builder.add_node(<span class="string">&quot;node_llm&quot;</span>, node_llm)</span><br><span class="line">builder.add_edge(START, <span class="string">&quot;node_llm&quot;</span>)</span><br><span class="line">builder.add_edge(<span class="string">&quot;node_llm&quot;</span>, END)</span><br><span class="line"></span><br><span class="line">graph = builder.<span class="built_in">compile</span>()</span><br><span class="line"></span><br><span class="line"><span class="comment"># === 第一次调用：传入运行时上下文（VIP用户） ===</span></span><br><span class="line">print(<span class="string">&quot;=&quot;</span> * <span class="number">30</span>, <span class="string">&quot;第一次调用：VIP用户&quot;</span>, <span class="string">&quot;=&quot;</span> * <span class="number">30</span>)</span><br><span class="line">config = &#123;<span class="string">&quot;configurable&quot;</span>: &#123;<span class="string">&quot;thread_id&quot;</span>: <span class="string">&quot;0002&quot;</span>&#125;&#125;</span><br><span class="line">res = graph.invoke(</span><br><span class="line">    &#123;<span class="string">&quot;user_input&quot;</span>: <span class="string">&quot;你好，帮我查一下最近有什么优惠活动&quot;</span>&#125;,</span><br><span class="line">    config=config,</span><br><span class="line">    context=UserContext(username=<span class="string">&quot;Alice&quot;</span>, membership_level=<span class="string">&quot;VIP&quot;</span>)</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">print(<span class="string">f&quot;output: <span class="subst">&#123;res[<span class="string">&#x27;output&#x27;</span>]&#125;</span>&quot;</span>)</span><br><span class="line">print()</span><br><span class="line"></span><br><span class="line"><span class="comment"># === 第二次调用：不传运行时上下文 ===</span></span><br><span class="line">print(<span class="string">&quot;=&quot;</span> * <span class="number">30</span>, <span class="string">&quot;第二次调用：不传上下文&quot;</span>, <span class="string">&quot;=&quot;</span> * <span class="number">30</span>)</span><br><span class="line">res2 = graph.invoke(</span><br><span class="line">    &#123;<span class="string">&quot;user_input&quot;</span>: <span class="string">&quot;再帮我看看有没有新品&quot;</span>&#125;,</span><br><span class="line">    config=config</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">print(<span class="string">f&quot;output: <span class="subst">&#123;res2[<span class="string">&#x27;output&#x27;</span>]&#125;</span>&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> IPython.display <span class="keyword">import</span> display</span><br><span class="line">display(graph)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<pre><code>[32m2026-12-11 01:40:31.990[0m | [1mINFO    [0m | [36m__main__[0m:[36mnode_llm[0m:[36m35[0m - [1m当前用户: Alice, 会员等级: VIP[0m
+
+
+============================== 第一次调用：VIP用户 ==============================
+
+
+[32m2026-12-11 01:41:04.923[0m | [33m[1mWARNING [0m | [36m__main__[0m:[36mnode_llm[0m:[36m42[0m - [33m[1m运行时上下文为空，使用默认风格[0m
+
+
+output: 您好，Alice！感谢您对我们品牌的信任与支持！近期我们为VIP用户特别推出了【尊享礼遇】活动，您可享满300减50元的专属优惠，同时积分可兑换限量周边礼品哦~（活动详情可私信我为您发送专属链接）不知您近期有心仪的商品吗？我可为您推荐搭配优惠的购物清单呢！🎖️VIP专属服务
+
+============================== 第二次调用：不传上下文 ==============================
+output: 您好！请问您想了解哪个品类的新品呢？我可以为您查询并推荐最新上架的产品哦~</code></pre>
+<p><img src="%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_files/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86_7_4.png" alt="png"></p>
+<p>在上述代码中，总共进行了两次调用，具体详情如下：</p>
+<ol>
+<li><p>第一次调用</p>
+<p>传入<code>context=UserContext(username=&quot;Alice&quot;, membership_level=&quot;VIP&quot;)</code>，节点<code>node_llm</code>通过 <code>runtime.context</code> 访问运行时上下文获取<code>username</code>与<code>membership_level</code>，生成VIP风格的回复。</p>
+</li>
+<li><p>第二次调用</p>
+<p>第二次调用虽然在<code>config</code>中配置了相同的<code>thread_id</code>，但没有传入<code>context</code>。此时节点<code>node_llm</code>获取到的<code>runtime.context</code>为<code>None</code>，进入默认风格分支。</p>
+</li>
+</ol>
+<p>从运行结果可知，运行时上下文仅对当前调用生效，不会被持久化。即使使用相同的<code>thread_id</code>，下一次调用也不会自动继承上一次的上下文。</p>
+<h4 id="适用场景"><a href="#适用场景" class="headerlink" title="适用场景"></a>适用场景</h4><table>
+<thead>
+<tr>
+<th>适合放入运行时上下文</th>
+<th>不适合（应放入图状态）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>当前登录用户信息</td>
+<td>需要在多轮对话间共享的数据</td>
+</tr>
+<tr>
+<td>请求来源（Web / API / 小程序）</td>
+<td>需要在检查点中恢复的执行进度</td>
+</tr>
+<tr>
+<td>调用方标识、Trace ID</td>
+<td>需要跨调用持久化的业务数据</td>
+</tr>
+<tr>
+<td>本次调用的功能开关</td>
+<td>节点间需要传递的计算结果</td>
+</tr>
+</tbody></table>
+
+            <div class="post-copyright">
+    <div class="content">
+        <p>最后更新： 2026年12月16日 22:46</p>
+<!--        <p>原始链接： <a class="post-url" href="/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" title="【LangGraph】LangGraph的记忆管理">https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/</a></p>-->
+        <footer>
+            <a href="https://WiSiW.github.io.git">
+                <img src="/images/logo.png" alt="wsw">
+                wsw
+            </a>
+        </footer>
+    </div>
+</div>
+
+      
+        
+            
+
+        
+    </div>
+    <footer class="article-footer">
+        
+        
+<div class="post-share">
+    <a href="javascript:;" id="share-sub" class="post-share-fab">
+        <i class="fa fa-share-alt"></i>
+    </a>
+    <div class="post-share-list" id="share-list">
+        <ul class="share-icons">
+          <li>
+            <a class="weibo share-sns" target="_blank" href="http://service.weibo.com/share/share.php?url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/&title=《【LangGraph】LangGraph的记忆管理》 — 韦绍炜的博客&pic=https://WiSiW.github.io.gitimages/logo.png" data-title="微博">
+              <i class="fa fa-weibo"></i>
+            </a>
+          </li>
+          <li>
+            <a class="weixin share-sns" id="wxFab" href="javascript:;" data-title="微信">
+              <i class="fa fa-weixin"></i>
+            </a>
+          </li>
+          <li>
+            <a class="qq share-sns" target="_blank" href="http://connect.qq.com/widget/shareqq/index.html?url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/&title=《【LangGraph】LangGraph的记忆管理》 — 韦绍炜的博客&source=" data-title="QQ">
+              <i class="fa fa-qq"></i>
+            </a>
+          </li>
+          <li>
+            <a class="facebook share-sns" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" data-title="Facebook">
+              <i class="fa fa-facebook"></i>
+            </a>
+          </li>
+          <li>
+            <a class="twitter share-sns" target="_blank" href="https://twitter.com/intent/tweet?text=《【LangGraph】LangGraph的记忆管理》 — 韦绍炜的博客&url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/&via=https://WiSiW.github.io.git" data-title="Twitter">
+              <i class="fa fa-twitter"></i>
+            </a>
+          </li>
+          <li>
+            <a class="google share-sns" target="_blank" href="https://plus.google.com/share?url=https://wisiw.github.io.git/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" data-title="Google+">
+              <i class="fa fa-google-plus"></i>
+            </a>
+          </li>
+        </ul>
+     </div>
+</div>
+<div class="post-modal wx-share" id="wxShare">
+    <a class="close" href="javascript:;" id="wxShare-close">×</a>
+    <p>扫一扫，分享到微信</p>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQ4AAAEOCAAAAABd2qZ5AAAD6UlEQVR42u3cwW7bMBAE0Pz/T6dATwXqyDO7ZJoCTydDsSTy6bDmcpCPj/j4/H38+fmrI78quVty57/v89V3jh04cODAgSOY6vMgZrd+ntKGIyduXyEOHDhw4DjF0RbXrx6cFMK2JOdFui26OHDgwIHj33I8f94PJUFJRpj8FQcOHDhw/ASOfEGVDHHTmjx1FQ4cOHDguMeRL5baIjdrHSZPzAvzlV4pDhw4cOB4qpLDovW/fL6e78CBAwcOHGWYINlGOhtHaNuFB0aIAwcOHDgOjTBfgOXLqraxeKrk7yMOOHDgwIHjLMd+envcTZnPm48HvHHgwIEDRxlZyLd59mV48512IYcDBw4cOO5xzAJz7V8352dBhFkYAgcOHDhw7DmSYpmcz8+0JXazpdTGAXHgwIEDxw2OvPWWF9fZJtasFZi/vDf5Dhw4cODAseDIFzl5Y65tI+ZFut3WKl4DDhw4cOBYc7SLtLbp1i7kNk3JTWnHgQMHDhynOPbNuNkSa0Z5FvHFGRw4cODAsebIw9b70PZmsyr5QdDG46JfHDhw4MCBo+Ro4wttrDkp2B/xcS9+UezC4cCBAweOkiPfatrH154Laj6evHH55pXgwIEDB47LHG3Ba6+afTOa2Oz+OHDgwIHjEEf7sPw7+2vbhuBquYgDBw4cOD7P/9+wG9tLF8MH63DDiyUcDhw4cOBYc+TNvnYos+2r/MXMin0dksOBAwcOHDFH8rBZi3C2DEvucyMeUfz6wIEDBw4cj9fmzcG2MLeNyHyhNYvBRY1IHDhw4MCx5miXVXmUYRNrOxVuaON9OHDgwIFjz7GJo23OJBPeROvasooDBw4cOM5ybB6cF9fZkqwtme2G04tCiwMHDhw4Fhy34wL5EqstvZsNpzevFgcOHDhwrDmiAFm5tJvFGmatybyxOOyV4sCBAweOmON5Gm1wbdPCm0XfPkdHFJXDgQMHDhwLjjZekMegkyVcG7/eRBbezAsHDhw4cKw52mVPfbuj5fNeIK/+dYADBw4cOEYPrjuLoxKbEO83vSJoHDhw4MBxiGPWzsubbvs2X17yV5E+HDhw4MCx5kjKUr4RlUy+XVPOWoT5nV+MCgcOHDhwLDj2UYBkqrMAXNvg2wTscODAgQPHKY624LVFt512XpjbmAIOHDhw4PhOjlljbra10zLNXlhLhgMHDhw4bnC0oYRZiGEz1TZIUXdJceDAgQPHt3PMGnbfGZVINs/evB4cOHDgwPEDOM7G3XKmGceb14YDBw4cOA5xzIrcLB43iylsxpC/VBw4cODAsefYbOq0UYN6E2gRrUjuPETBgQMHDhyvz/8CDmjj9r2zM7MAAAAASUVORK5CYII=" alt="微信分享二维码">
+</div>
+
+<div class="mask"></div>
+
+        
+        <ul class="article-footer-menu">
+            
+            
+  <li class="article-footer-tags">
+    <i class="fa fa-tags"></i>
+      
+    <a href="/tags/LangGraph/" class="color5">LangGraph</a>
+      
+    <a href="/tags/记忆管理/" class="color5">记忆管理</a>
+      
+  </li>
+
+        </ul>
+        
+    </footer>
+  </div>
+</article>
+
+
+    <aside class="post-toc-pos post-toc-top" id="post-toc">
+        <nav class="post-toc-wrap">
+            <ol class="post-toc"><li class="post-toc-item post-toc-level-1"><a class="post-toc-link" href="#%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86"><span class="post-toc-text">【LangGraph】LangGraph的记忆管理</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-1-%E7%9F%AD%E6%9C%9F%E8%AE%B0%E5%BF%86"><span class="post-toc-text">1.1 短期记忆</span></a></li><li class="post-toc-item post-toc-level-2"><a class="post-toc-link" href="#1-2-%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86"><span class="post-toc-text">1.2 长期记忆</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-2-1-%E8%AE%BF%E9%97%AE%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86"><span class="post-toc-text">1.2.1 访问长期记忆</span></a></li><li class="post-toc-item post-toc-level-3"><a class="post-toc-link" href="#1-3-%E8%BF%90%E8%A1%8C%E6%97%B6%E4%B8%8A%E4%B8%8B%E6%96%87"><span class="post-toc-text">1.3 运行时上下文</span></a><ol class="post-toc-child"><li class="post-toc-item post-toc-level-4"><a class="post-toc-link" href="#%E9%80%82%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="post-toc-text">适用场景</span></a></li></ol></li></ol></li></ol></li></ol>
+        </nav>
+    </aside>
+    
+
+<nav id="article-nav">
+  
+    <a href="/2026/12/03/%E3%80%90LangGraph%E3%80%91PostgreSQL%E7%9A%84%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%85%8D%E7%BD%AE/" id="article-nav-newer" class="article-nav-link-wrap">
+
+      <span class="article-nav-title">
+        <i class="fa fa-hand-o-left" aria-hidden="true"></i>
+        
+          【LangGraph】PostgreSQL的部署与配置
+        
+      </span>
+    </a>
+  
+  
+    <a href="/2026/12/01/%E3%80%90LangGraph%E3%80%91LangGraph%E7%9A%84%E6%8C%81%E4%B9%85%E5%8C%96/" id="article-nav-older" class="article-nav-link-wrap">
+      <span class="article-nav-title">【LangGraph】LangGraph的持久化</span>
+      <i class="fa fa-hand-o-right" aria-hidden="true"></i>
+    </a>
+  
+</nav>
+
+
+
+    
+
+</section>
+        
+      </div>
+      <footer id="footer">
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      
+<p>
+    <span id="busuanzi_container_site_uv" style='display:none'>
+        总访客数：<span id="busuanzi_value_site_uv"></span>
+    </span>
+    <span id="busuanzi_container_site_pv" style='display:none'>
+        总访问量：<span id="busuanzi_value_site_pv"></span>
+    </span>
+</p>
+
+
+      <p>
+        Powered by  <a href="http://hexo.io/" target="_blank">Hexo</a>
+        Theme <a href="//github.com/wongminho/hexo-theme-miho" target="_blank">MiHo</a>
+      &copy; 2026 wsw<br>
+      </p>
+    </div>
+  </div>
+</footer>
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="//cdn.bootcss.com/jquery/3.2.1/jquery.min.js"></script>
+<script>
+  var mihoConfig = {
+      root: "https://WiSiW.github.io.git",
+      animate: true,
+      isHome: false,
+      share: true,
+      reward: 0
+  }
+</script>
+<div class="sidebar">
+    <div id="sidebar-search" title="Search">
+        <i class="fa fa-search"></i>
+    </div>
+    <div id="sidebar-category" title="Categories">
+        <i class="fa fa-book"></i>
+    </div>
+    <div id="sidebar-tag" title="Tags">
+        <i class="fa fa-tags"></i>
+    </div>
+    <div id="sidebar-top">
+        <span class="sidebar-top-icon"><i class="fa fa-angle-up"></i></span>
+    </div>
+</div>
+<div class="sidebar-menu-box" id="sidebar-menu-box">
+    <div class="sidebar-menu-box-container">
+        <div id="sidebar-menu-box-categories">
+            <a class="category-link" href="/categories/Angular/">Angular</a><a class="category-link" href="/categories/React/">React</a><a class="category-link" href="/categories/Vue/">Vue</a><a class="category-link" href="/categories/axios/">axios</a><a class="category-link" href="/categories/cli/">cli</a><a class="category-link" href="/categories/react/">react</a><a class="category-link" href="/categories/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/">代码工具</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF/">前端</a><a class="category-link" href="/categories/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/">前端架构</a><a class="category-link" href="/categories/%E5%90%8E%E7%AB%AF/">后端</a><a class="category-link" href="/categories/%E5%BE%AE%E6%9C%8D%E5%8A%A1/">微服务</a>
+        </div>
+        <div id="sidebar-menu-box-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 13.85px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 11.54px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+    <a href="javascript:;" class="sidebar-menu-box-close">&times;</a>
+</div>
+<div class="mobile-header-menu-nav" id="mobile-header-menu-nav">
+    <div class="mobile-header-menu-container">
+        <span class="title">Menus</span>
+        <ul class="mobile-header-menu-navbar">
+            
+            <li>
+                <a  href="/">
+                    <i class="fa fa-home"></i><span>Home</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/archives">
+                    <i class="fa fa-archive"></i><span>Archives</span>
+                </a>
+            </li>
+            
+            <li>
+                <a  href="/about">
+                    <i class="fa fa-user"></i><span>About</span>
+                </a>
+            </li>
+            
+        </ul>
+    </div>
+    <div class="mobile-header-tag-container">
+        <span class="title">Tags</span>
+        <div id="mobile-header-container-tags">
+            <a href="/tags/AST%E8%AF%AD%E6%B3%95%E6%A0%91/" style="font-size: 10px;">AST语法树</a> <a href="/tags/Agent/" style="font-size: 13.85px;">Agent</a> <a href="/tags/Angular/" style="font-size: 10px;">Angular</a> <a href="/tags/CSS/" style="font-size: 17.69px;">CSS</a> <a href="/tags/CSS%E7%BF%BB%E6%BB%9A/" style="font-size: 10px;">CSS翻滚</a> <a href="/tags/CommonJS/" style="font-size: 10px;">CommonJS</a> <a href="/tags/Docker/" style="font-size: 10.77px;">Docker</a> <a href="/tags/ES6/" style="font-size: 10px;">ES6</a> <a href="/tags/Echarts/" style="font-size: 10.77px;">Echarts</a> <a href="/tags/Excel/" style="font-size: 10px;">Excel</a> <a href="/tags/FDE/" style="font-size: 12.31px;">FDE</a> <a href="/tags/Flux/" style="font-size: 10px;">Flux</a> <a href="/tags/H5/" style="font-size: 10px;">H5</a> <a href="/tags/JAVA/" style="font-size: 10px;">JAVA</a> <a href="/tags/Java/" style="font-size: 11.54px;">Java</a> <a href="/tags/JavaScript/" style="font-size: 19.23px;">JavaScript</a> <a href="/tags/JavaScript-%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">JavaScript - 设计模式</a> <a href="/tags/LLM/" style="font-size: 13.85px;">LLM</a> <a href="/tags/LangChain/" style="font-size: 13.85px;">LangChain</a> <a href="/tags/LangGraph/" style="font-size: 17.69px;">LangGraph</a> <a href="/tags/Mac/" style="font-size: 10px;">Mac</a> <a href="/tags/Markdown/" style="font-size: 10px;">Markdown</a> <a href="/tags/Milvus/" style="font-size: 11.54px;">Milvus</a> <a href="/tags/MyBatis-Plus/" style="font-size: 10px;">MyBatis-Plus</a> <a href="/tags/Nginx/" style="font-size: 10px;">Nginx</a> <a href="/tags/Node/" style="font-size: 13.08px;">Node</a> <a href="/tags/NodeJs/" style="font-size: 10px;">NodeJs</a> <a href="/tags/OCR/" style="font-size: 11.54px;">OCR</a> <a href="/tags/Ollama/" style="font-size: 10px;">Ollama</a> <a href="/tags/OpenAI/" style="font-size: 10px;">OpenAI</a> <a href="/tags/OpenCV/" style="font-size: 12.31px;">OpenCV</a> <a href="/tags/PDF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">PDF解析</a> <a href="/tags/PPT/" style="font-size: 10px;">PPT</a> <a href="/tags/PostgreSQL/" style="font-size: 10px;">PostgreSQL</a> <a href="/tags/Promise/" style="font-size: 10px;">Promise</a> <a href="/tags/Python/" style="font-size: 11.54px;">Python</a> <a href="/tags/RAG/" style="font-size: 18.46px;">RAG</a> <a href="/tags/React/" style="font-size: 11.54px;">React</a> <a href="/tags/SVG/" style="font-size: 10.77px;">SVG</a> <a href="/tags/Spring/" style="font-size: 10px;">Spring</a> <a href="/tags/SysemJS/" style="font-size: 10px;">SysemJS</a> <a href="/tags/SystemJS/" style="font-size: 10px;">SystemJS</a> <a href="/tags/TypeScript/" style="font-size: 11.54px;">TypeScript</a> <a href="/tags/Uni/" style="font-size: 10px;">Uni</a> <a href="/tags/Vue/" style="font-size: 17.69px;">Vue</a> <a href="/tags/Vue-cli/" style="font-size: 10px;">Vue-cli</a> <a href="/tags/VueRouter/" style="font-size: 10px;">VueRouter</a> <a href="/tags/Web-Componetns/" style="font-size: 10px;">Web Componetns</a> <a href="/tags/Webpack/" style="font-size: 13.08px;">Webpack</a> <a href="/tags/app/" style="font-size: 10px;">app</a> <a href="/tags/axios/" style="font-size: 10px;">axios</a> <a href="/tags/backbone-js/" style="font-size: 10px;">backbone.js</a> <a href="/tags/browser/" style="font-size: 10px;">browser</a> <a href="/tags/canvas/" style="font-size: 10px;">canvas</a> <a href="/tags/cli/" style="font-size: 10px;">cli</a> <a href="/tags/dify/" style="font-size: 10px;">dify</a> <a href="/tags/echarts/" style="font-size: 10px;">echarts</a> <a href="/tags/electron/" style="font-size: 10.77px;">electron</a> <a href="/tags/element-ui/" style="font-size: 10px;">element-ui</a> <a href="/tags/event-stream/" style="font-size: 10px;">event-stream</a> <a href="/tags/fileDownload/" style="font-size: 10px;">fileDownload</a> <a href="/tags/fileUpload/" style="font-size: 10px;">fileUpload</a> <a href="/tags/git/" style="font-size: 10.77px;">git</a> <a href="/tags/leetcode/" style="font-size: 12.31px;">leetcode</a> <a href="/tags/linux/" style="font-size: 10px;">linux</a> <a href="/tags/map/" style="font-size: 10px;">map</a> <a href="/tags/markdown%E6%B8%B2%E6%9F%93/" style="font-size: 10px;">markdown渲染</a> <a href="/tags/mixin/" style="font-size: 10px;">mixin</a> <a href="/tags/module/" style="font-size: 10px;">module</a> <a href="/tags/mybatis/" style="font-size: 10px;">mybatis</a> <a href="/tags/node/" style="font-size: 15.38px;">node</a> <a href="/tags/npm/" style="font-size: 16.92px;">npm</a> <a href="/tags/openCV/" style="font-size: 10.77px;">openCV</a> <a href="/tags/postcss/" style="font-size: 10px;">postcss</a> <a href="/tags/react/" style="font-size: 10px;">react</a> <a href="/tags/route/" style="font-size: 10px;">route</a> <a href="/tags/single/" style="font-size: 10px;">single</a> <a href="/tags/transform/" style="font-size: 10px;">transform</a> <a href="/tags/utils/" style="font-size: 10px;">utils</a> <a href="/tags/vue-loader/" style="font-size: 10.77px;">vue-loader</a> <a href="/tags/vuex/" style="font-size: 10px;">vuex</a> <a href="/tags/webpack/" style="font-size: 10px;">webpack</a> <a href="/tags/webrtc/" style="font-size: 10px;">webrtc</a> <a href="/tags/%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10.77px;">《深入React技术栈》</a> <a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87/" style="font-size: 10.77px;">上下文</a> <a href="/tags/%E4%B8%8B%E8%BD%BD%E8%BF%9B%E5%BA%A6/" style="font-size: 10px;">下载进度</a> <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%A2%B3%E7%90%86/" style="font-size: 10px;">业务梳理</a> <a href="/tags/%E4%B8%AD%E6%96%AD/" style="font-size: 10px;">中断</a> <a href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/" style="font-size: 10px;">中间件</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">二分查找</a> <a href="/tags/%E4%BA%8C%E5%88%86%E6%B3%95/" style="font-size: 10px;">二分法</a> <a href="/tags/%E4%BA%8C%E5%8F%89%E6%A0%91/" style="font-size: 10px;">二叉树</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E5%B7%A5%E5%85%B7/" style="font-size: 10.77px;">代码工具</a> <a href="/tags/%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5/" style="font-size: 14.62px;">代码片段</a> <a href="/tags/%E4%BD%BF%E7%94%A8/" style="font-size: 10.77px;">使用</a> <a href="/tags/%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" style="font-size: 14.62px;">使用教程</a> <a href="/tags/%E5%85%89%E6%A0%87/" style="font-size: 10px;">光标</a> <a href="/tags/%E5%85%A8%E5%B1%80%E5%BC%B9%E7%AA%97/" style="font-size: 10px;">全局弹窗</a> <a href="/tags/%E5%85%AB%E7%9A%87%E5%90%8E%E9%97%AE%E9%A2%98/" style="font-size: 10px;">八皇后问题</a> <a href="/tags/%E5%88%86%E5%9D%97/" style="font-size: 12.31px;">分块</a> <a href="/tags/%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5/" style="font-size: 10px;">分块策略</a> <a href="/tags/%E5%88%86%E6%94%AF%E7%AE%A1%E7%90%86/" style="font-size: 10px;">分支管理</a> <a href="/tags/%E5%89%8D%E7%AB%AF/" style="font-size: 10px;">前端</a> <a href="/tags/%E5%89%8D%E7%AB%AF-%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端 - 架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B%E5%8C%96/" style="font-size: 13.08px;">前端工程化</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E6%9E%B6%E6%9E%84/" style="font-size: 10px;">前端架构</a> <a href="/tags/%E5%89%8D%E7%AB%AF%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">前端组件化</a> <a href="/tags/%E5%89%8D%E7%BC%80%E3%80%81%E4%B8%AD%E7%BC%80%E3%80%81%E5%90%8E%E7%BC%80%E8%A1%A8%E8%BE%BE%E5%BC%8F/" style="font-size: 10px;">前缀、中缀、后缀表达式</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E4%BB%A3%E7%A0%81/" style="font-size: 10.77px;">功能代码</a> <a href="/tags/%E5%8A%9F%E8%83%BD%E6%A8%A1%E5%9D%97/" style="font-size: 11.54px;">功能模块</a> <a href="/tags/%E5%8D%95tab/" style="font-size: 10px;">单tab</a> <a href="/tags/%E5%8E%86%E5%8F%B2/" style="font-size: 10px;">历史</a> <a href="/tags/%E5%8E%9F%E7%90%86/" style="font-size: 10.77px;">原理</a> <a href="/tags/%E5%8E%9F%E7%94%9F/" style="font-size: 10px;">原生</a> <a href="/tags/%E5%8F%A4%E7%94%9F%E7%89%A9/" style="font-size: 10px;">古生物</a> <a href="/tags/%E5%90%8E%E7%AB%AF/" style="font-size: 10px;">后端</a> <a href="/tags/%E5%90%91%E9%87%8F/" style="font-size: 10.77px;">向量</a> <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/" style="font-size: 10px;">哈希表</a> <a href="/tags/%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10.77px;">响应式</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86/" style="font-size: 10px;">图像处理</a> <a href="/tags/%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">图像识别</a> <a href="/tags/%E5%9B%BE%E7%89%87/" style="font-size: 10px;">图片</a> <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">图片压缩</a> <a href="/tags/%E5%9F%BA%E7%A1%80/" style="font-size: 10px;">基础</a> <a href="/tags/%E5%A4%9A%E7%AA%97%E5%8F%A3%E9%97%AE%E7%AD%94/" style="font-size: 11.54px;">多窗口问答</a> <a href="/tags/%E5%A4%9A%E8%B7%B3%E9%97%AE%E9%A2%98%E8%AF%86%E5%88%AB/" style="font-size: 10px;">多跳问题识别</a> <a href="/tags/%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D/" style="font-size: 10.77px;">多轮对话</a> <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" style="font-size: 10px;">大模型</a> <a href="/tags/%E5%A7%BF%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10px;">姿势识别</a> <a href="/tags/%E5%AD%90%E5%9B%BE/" style="font-size: 10px;">子图</a> <a href="/tags/%E5%AE%89%E8%A3%85/" style="font-size: 10px;">安装</a> <a href="/tags/%E5%B0%8F%E7%A8%8B%E5%BA%8F/" style="font-size: 10.77px;">小程序</a> <a href="/tags/%E5%B1%80%E9%83%A8%E6%A0%B7%E5%BC%8F/" style="font-size: 10.77px;">局部样式</a> <a href="/tags/%E5%B7%A5%E5%85%B7/" style="font-size: 10px;">工具</a> <a href="/tags/%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/" style="font-size: 10px;">工具调用</a> <a href="/tags/%E5%B9%B4%E8%A1%A8/" style="font-size: 10px;">年表</a> <a href="/tags/%E5%BE%AE%E5%89%8D%E7%AB%AF/" style="font-size: 10.77px;">微前端</a> <a href="/tags/%E5%BE%AE%E6%9C%8D%E5%8A%A1/" style="font-size: 10px;">微服务</a> <a href="/tags/%E6%81%90%E9%BE%99/" style="font-size: 10px;">恐龙</a> <a href="/tags/%E6%89%8B%E5%86%99/" style="font-size: 10px;">手写</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">手势控制</a> <a href="/tags/%E6%89%8B%E5%8A%BF%E8%AF%86%E5%88%AB/" style="font-size: 10.77px;">手势识别</a> <a href="/tags/%E6%8A%80%E5%B7%A7/" style="font-size: 10px;">技巧</a> <a href="/tags/%E6%8B%96%E6%8B%BD/" style="font-size: 10px;">拖拽</a> <a href="/tags/%E6%8C%81%E4%B9%85%E5%8C%96/" style="font-size: 10px;">持久化</a> <a href="/tags/%E6%8E%92%E5%BA%8F/" style="font-size: 10px;">排序</a> <a href="/tags/%E6%8E%A7%E5%88%B6%E6%B5%81/" style="font-size: 10px;">控制流</a> <a href="/tags/%E6%8F%92%E5%80%BC%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">插值查找</a> <a href="/tags/%E6%95%99%E7%A8%8B/" style="font-size: 10px;">教程</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E3%80%81%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据、算法</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%8E%8B%E7%BC%A9/" style="font-size: 10px;">数据压缩</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%93%8D%E5%BA%94%E5%BC%8F/" style="font-size: 10px;">数据响应式</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 10px;">数据库</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E6%B5%81/" style="font-size: 10px;">数据流</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/" style="font-size: 10px;">数据结构</a> <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E4%B8%8E%E7%AE%97%E6%B3%95/" style="font-size: 10px;">数据结构与算法</a> <a href="/tags/%E6%95%B0%E7%BB%84%E5%AE%9E%E7%8E%B0%E5%8C%85/" style="font-size: 10px;">数组实现包</a> <a href="/tags/%E6%96%87%E5%AD%97%E6%BB%9A%E5%8A%A8/" style="font-size: 10px;">文字滚动</a> <a href="/tags/%E6%96%87%E6%9C%AC%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文本识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%89%88%E9%9D%A2%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档版面识别</a> <a href="/tags/%E6%96%87%E6%A1%A3%E7%BB%93%E6%9E%84%E8%AF%86%E5%88%AB/" style="font-size: 10px;">文档结构识别</a> <a href="/tags/%E6%96%90%E6%B3%A2%E9%82%A3%E5%A5%91%E6%9F%A5%E6%89%BE/" style="font-size: 10px;">斐波那契查找</a> <a href="/tags/%E6%96%AD%E7%82%B9%E7%BB%AD%E4%BC%A0/" style="font-size: 10px;">断点续传</a> <a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" style="font-size: 10px;">机器学习</a> <a href="/tags/%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86/" style="font-size: 10px;">权限管理</a> <a href="/tags/%E6%9D%83%E9%99%90%E9%AA%8C%E8%AF%81/" style="font-size: 10px;">权限验证</a> <a href="/tags/%E6%9E%B6%E6%9E%84/" style="font-size: 11.54px;">架构</a> <a href="/tags/%E6%A0%88/" style="font-size: 10px;">栈</a> <a href="/tags/%E6%A0%B7%E5%BC%8F%E5%8A%9F%E8%83%BD/" style="font-size: 10px;">样式功能</a> <a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 10.77px;">检索</a> <a href="/tags/%E6%A3%80%E7%B4%A2%E8%AF%81%E6%8D%AE/" style="font-size: 10px;">检索证据</a> <a href="/tags/%E6%A8%A1%E5%9D%97/" style="font-size: 10.77px;">模块</a> <a href="/tags/%E6%A8%A1%E5%9D%97%E6%89%93%E5%8C%85/" style="font-size: 10px;">模块打包</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E5%BC%95%E6%93%8E/" style="font-size: 10.77px;">模板引擎</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E7%94%9F%E6%88%90%E5%99%A8/" style="font-size: 10px;">模板生成器</a> <a href="/tags/%E6%A8%A1%E6%9D%BF%E8%A7%A3%E6%9E%90/" style="font-size: 10px;">模板解析</a> <a href="/tags/%E6%B0%B4%E5%8D%B0/" style="font-size: 10px;">水印</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E5%9B%9E%E5%A4%8D/" style="font-size: 10px;">流式回复</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E6%89%A7%E8%A1%8C/" style="font-size: 10px;">流式执行</a> <a href="/tags/%E6%B5%81%E5%BC%8F%E9%97%AE%E7%AD%94/" style="font-size: 10px;">流式问答</a> <a href="/tags/%E6%B7%B7%E5%85%A5/" style="font-size: 10px;">混入</a> <a href="/tags/%E6%BA%90%E7%A0%81/" style="font-size: 13.08px;">源码</a> <a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 14.62px;">源码解析</a> <a href="/tags/%E6%BB%9A%E5%8A%A8%E5%90%B8%E9%99%84/" style="font-size: 10px;">滚动吸附</a> <a href="/tags/%E7%80%91%E5%B8%83%E6%B5%81/" style="font-size: 10px;">瀑布流</a> <a href="/tags/%E7%88%AC%E5%9D%91/" style="font-size: 10.77px;">爬坑</a> <a href="/tags/%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" style="font-size: 10px;">生命周期</a> <a href="/tags/%E7%99%BD%E6%9D%BF/" style="font-size: 10px;">白板</a> <a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 10px;">知识库</a> <a href="/tags/%E7%A0%94%E5%8F%91%E6%89%8B%E8%AE%B0/" style="font-size: 10.77px;">研发手记</a> <a href="/tags/%E7%A5%9E%E8%AF%9DMyth/" style="font-size: 10px;">神话Myth</a> <a href="/tags/%E7%A5%9E%E8%AF%9D%E6%A6%82%E8%A6%81/" style="font-size: 10px;">神话概要</a> <a href="/tags/%E7%A8%80%E7%96%8F%E6%95%B0%E7%BB%84/" style="font-size: 10px;">稀疏数组</a> <a href="/tags/%E7%AC%AC%E4%B8%80%E7%AB%A0/" style="font-size: 10px;">第一章</a> <a href="/tags/%E7%AD%BE%E5%90%8D/" style="font-size: 10px;">签名</a> <a href="/tags/%E7%AE%97%E6%B3%95/" style="font-size: 20px;">算法</a> <a href="/tags/%E7%AE%97%E6%B3%95-%E6%97%B6%E9%97%B4%E5%A4%8D%E6%9D%82%E5%BA%A6%E8%AE%A1%E7%AE%97/" style="font-size: 10px;">算法 -时间复杂度计算</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E5%B8%88%E8%80%83%E8%AF%95/" style="font-size: 10px;">系统架构设计师考试</a> <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/" style="font-size: 10.77px;">系统设计</a> <a href="/tags/%E7%BA%A6%E7%91%9F%E5%A4%AB%E9%97%AE%E9%A2%98/" style="font-size: 10px;">约瑟夫问题</a> <a href="/tags/%E7%BB%84%E4%BB%B6/" style="font-size: 10px;">组件</a> <a href="/tags/%E7%BB%84%E4%BB%B6%E5%8C%96/" style="font-size: 10px;">组件化</a> <a href="/tags/%E7%BB%98%E5%9B%BE/" style="font-size: 10px;">绘图</a> <a href="/tags/%E7%BC%96%E7%A8%8B%E9%A2%98/" style="font-size: 10px;">编程题</a> <a href="/tags/%E7%BD%91%E9%A1%B5%E6%88%AA%E5%9B%BE/" style="font-size: 10px;">网页截图</a> <a href="/tags/%E8%81%8A%E5%A4%A9%E5%AE%A4/" style="font-size: 10px;">聊天室</a> <a href="/tags/%E8%87%AA%E5%AE%9A%E4%B9%89/" style="font-size: 10px;">自定义</a> <a href="/tags/%E8%8A%82%E7%82%B9/" style="font-size: 10px;">节点</a> <a href="/tags/%E8%99%9A%E6%8B%9FDOM%E4%B8%8Ediff%E7%AE%97%E6%B3%95/" style="font-size: 10px;">虚拟DOM与diff算法</a> <a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 10px;">记忆</a> <a href="/tags/%E8%AE%B0%E5%BF%86%E7%AE%A1%E7%90%86/" style="font-size: 10px;">记忆管理</a> <a href="/tags/%E8%AF%84%E4%BC%B0/" style="font-size: 10px;">评估</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0/" style="font-size: 12.31px;">读书笔记</a> <a href="/tags/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0-React-%E3%80%8A%E6%B7%B1%E5%85%A5React%E6%8A%80%E6%9C%AF%E6%A0%88%E3%80%8B/" style="font-size: 10px;">读书笔记 - React - 《深入React技术栈》</a> <a href="/tags/%E8%B8%A9%E5%9D%91/" style="font-size: 10px;">踩坑</a> <a href="/tags/%E8%BF%90%E8%A1%8C%E5%9B%BE%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/" style="font-size: 10px;">运行图设计模式</a> <a href="/tags/%E8%BF%9E%E7%BA%BF/" style="font-size: 10px;">连线</a> <a href="/tags/%E8%BF%B7%E5%AE%AB%E5%9B%9E%E6%BA%AF/" style="font-size: 10px;">迷宫回溯</a> <a href="/tags/%E9%80%82%E9%85%8D/" style="font-size: 10px;">适配</a> <a href="/tags/%E9%80%86%E6%B3%A2%E5%85%B0%E5%BC%8F/" style="font-size: 10px;">逆波兰式</a> <a href="/tags/%E9%80%92%E5%BD%92%E6%A3%80%E7%B4%A2/" style="font-size: 10px;">递归检索</a> <a href="/tags/%E9%87%8D%E8%BD%BD/" style="font-size: 10px;">重载</a> <a href="/tags/%E9%93%BE%E8%A1%A8/" style="font-size: 10px;">链表</a> <a href="/tags/%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86/" style="font-size: 10.77px;">长期记忆</a> <a href="/tags/%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/" style="font-size: 10px;">问答系统</a> <a href="/tags/%E9%98%9F%E5%88%97/" style="font-size: 10px;">队列</a> <a href="/tags/%E9%9B%86%E7%BE%A4/" style="font-size: 10px;">集群</a> <a href="/tags/%E9%9D%A2%E8%AF%95%E9%A2%98/" style="font-size: 16.15px;">面试题</a> <a href="/tags/%E9%9F%B3%E8%A7%86%E9%A2%91%E6%92%AD%E6%94%BE/" style="font-size: 10px;">音视频播放</a> <a href="/tags/%E9%9F%B3%E9%87%8F%E6%8E%A7%E5%88%B6/" style="font-size: 10px;">音量控制</a> <a href="/tags/%E9%A1%B5%E9%9D%A2%E7%BC%96%E8%BE%91%E5%99%A8/" style="font-size: 10px;">页面编辑器</a> <a href="/tags/%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2/" style="font-size: 10px;">项目部署</a> <a href="/tags/%E9%AB%98%E7%BA%A7%E7%89%B9%E6%80%A7/" style="font-size: 11.54px;">高级特性</a>
+        </div>
+    </div>
+</div>
+<div class="search-wrap">
+    <span class="search-close">&times;</span>
+        <a href="javascript:;" class="header-icon waves-effect waves-circle waves-light" id="back">
+            <i class="icon icon-lg icon-chevron-left"></i>
+        </a>
+        <input class="search-field" placeholder="Search..." id="keywords">
+        <a id="search-submit" href="javascript:;">
+            <i class="fa fa-search"></i>
+        </a>
+    <div class="search-container" id="search-container">
+        <ul class="search-result" id="search-result">
+        </ul>
+    </div>
+</div>
+
+<div id="search-tpl">
+    <li class="search-result-item">
+        <a href="{url}" class="search-item-li">
+            <span class="search-item-li-title" title="{title}">{title}</span>
+        </a>
+    </li>
+</div>
+
+<script src="/js/search.js"></script>
+
+
+<script src="/js/main.js"></script>
+
+
+
+  <script src="//cdn.bootcss.com/particles.js/2.0.0/particles.min.js"></script>
+  <div id="particles"></div>
+  
+<script src="/js/particles.js"></script>
+
+
+
+
+
+
+
+
+  
+<link rel="stylesheet" href="//cdn.bootcss.com/animate.css/3.5.0/animate.min.css">
+
+  <script src="//cdn.bootcss.com/scrollReveal.js/3.0.5/scrollreveal.js"></script>
+  
+<script src="/js/animate.js"></script>
+
+
+
+  
+<script src="/js/pop-img.js"></script>
+
+  <script>
+     $(".article-entry p img").popImg();
+  </script>
+
+  </div>
+</body>
+</html>
